@@ -81,6 +81,11 @@ export default function Footer() {
                                     Ofertă Crăciun școli &amp; grădinițe
                                 </Link>
                             </li>
+                            <li>
+                                <Link href="/oferta-absolvire" className="text-black/50 hover:text-black transition-colors duration-500 text-sm">
+                                    Ofertă absolvire
+                                </Link>
+                            </li>
                         </ul>
                     </div>
 

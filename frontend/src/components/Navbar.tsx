@@ -71,7 +71,7 @@ export default function Navbar() {
                             )}
                         </div>
 
-                        <div className="hidden md:flex items-center gap-10">
+                        <div className="hidden lg:flex items-center gap-8 xl:gap-10">
                             <Link
                                 href="/"
                                 className={`text-[13px] font-medium tracking-[0.08em] uppercase transition-all duration-500 relative ${getLinkClass('/')}`}
@@ -99,16 +99,27 @@ export default function Navbar() {
                                     <span className="absolute -bottom-1 left-0 w-full h-[1px] bg-[var(--ave-gold)] animate-[lineGrow_0.3s_var(--ease-luxury)] origin-left" />
                                 )}
                             </Link>
+                            <Link
+                                href="/oferta-absolvire"
+                                className={`text-[13px] font-medium tracking-[0.08em] uppercase transition-all duration-500 relative ${getLinkClass('/oferta-absolvire')}`}
+                            >
+                                Ofertă absolvire
+                                {isActive('/oferta-absolvire') && (
+                                    <span className="absolute -bottom-1 left-0 w-full h-[1px] bg-[var(--ave-gold)] animate-[lineGrow_0.3s_var(--ease-luxury)] origin-left" />
+                                )}
+                            </Link>
                         </div>
 
                         <button
-                            className={`md:hidden w-10 h-10 flex items-center justify-center rounded-full transition-all duration-500 ${
+                            className={`lg:hidden w-10 h-10 flex items-center justify-center rounded-full transition-all duration-500 ${
                                 isHomePage && !scrolled
                                     ? 'text-white hover:bg-white/10'
                                     : 'text-black hover:bg-black/5'
                             }`}
                             onClick={() => setIsMenuOpen(!isMenuOpen)}
                             aria-label="Comutare meniu"
+                            aria-expanded={isMenuOpen}
+                            aria-controls="site-mobile-menu"
                         >
                             <div className="relative w-5 h-4 flex flex-col justify-between">
                                 <span className={`block w-full h-[1.5px] bg-current transition-all duration-500 origin-center ${isMenuOpen ? 'rotate-45 translate-y-[7px]' : ''}`} />
@@ -121,7 +132,7 @@ export default function Navbar() {
             </nav>
 
             {/* Mobile Menu - Full Screen Overlay */}
-            <div style={{ top: 'var(--team-bar-height, 0px)' }} className={`fixed inset-0 z-[60] md:hidden transition-all duration-700 ${
+            <div id="site-mobile-menu" aria-hidden={!isMenuOpen} inert={!isMenuOpen} style={{ top: 'var(--team-bar-height, 0px)' }} className={`fixed inset-0 z-[60] lg:hidden transition-all duration-700 ${
                 isMenuOpen ? 'pointer-events-auto' : 'pointer-events-none'
             }`}>
                 <div className={`absolute inset-0 bg-white transition-opacity duration-700 ${
@@ -170,6 +181,14 @@ export default function Navbar() {
                         style={{ fontFamily: 'var(--font-heading)' }}
                     >
                         Ofertă Crăciun
+                    </Link>
+                    <Link
+                        href="/oferta-absolvire"
+                        className={`text-3xl tracking-tight transition-all duration-300 ${isActive('/oferta-absolvire') ? 'text-black' : 'text-black/40 hover:text-black'}`}
+                        onClick={() => setIsMenuOpen(false)}
+                        style={{ fontFamily: 'var(--font-heading)' }}
+                    >
+                        Ofertă absolvire
                     </Link>
 
                     <div className="luxury-line mt-4" />
