@@ -11,6 +11,7 @@
     "clients",
     "portfolio",
     "schools",
+    "photo_workflow",
     "manage.py",
     "static",
     "templates"

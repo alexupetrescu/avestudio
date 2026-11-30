@@ -1,0 +1,19 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrahead %}{{ block.super }}<script src="{% static 'schools/workflow-import.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="module" style="max-width:850px;padding:24px">
+  <h1>Upload an approved local export</h1>
+  <p>Select <strong>album-return.json</strong> and the completed export folder from Photo Desk.</p>
+  <p>Uploads are staged for staff review. Parent albums receive these photos only after you publish the delivery.</p>
+  <form id="workflow-import-form">{% csrf_token %}
+    <p><label for="return-manifest">Return manifest</label><br><input type="file" id="return-manifest" accept=".json,application/json" required></p>
+    <p><label for="return-folder">Completed export folder (the folder containing album-return.json)</label><br><input type="file" id="return-folder" webkitdirectory multiple required></p>
+    <button class="button" type="submit" id="workflow-upload">Upload to draft delivery</button>
+  </form>
+  <p id="workflow-status" role="status"></p>
+  <progress id="workflow-progress" hidden style="width:100%"></progress>
+  <p id="workflow-review-link"></p>
+  <p>You can select the same manifest and folder again after an interruption. Already uploaded files are skipped.</p>
+</div>
+{% endblock %}

@@ -23,8 +23,11 @@ from .forms import ChildReferencePhotoForm, ExistingChildForm, NewSessionRosterF
 from .sessions import album_enrollments, copy_roster
 from .uploads import ClassUploadAdminMixin
 from .pdf import class_list_filename, render_class_list_pdf
+from .workflow_export import can_export as can_export_workflow, export_response as workflow_export_response
+from . import workflow_delivery
+from . import workflow_admin  # Registers the separate, unpublished delivery queue.
 from .models import (
-    Child, ChildProfile, ClassAssistant, ClassPhoto, FaceJob, FaceReference, PhotoMatch, PhotoSession, School, SchoolClass, PhotoPackage, PackageItem, SessionPackage, fold_name,
+    Child, ChildProfile, ClassAssistant, ClassPhoto, FaceJob, FaceReference, PhotoMatch, PhotoSession, School, SchoolClass, PhotoPackage, PackageItem, SessionPackage, WorkflowDelivery, fold_name,
 )
 
 LOW_CONFIDENCE = 0.35
@@ -247,6 +250,7 @@ class SchoolAdmin(admin.ModelAdmin):
 
 @admin.register(SchoolClass)
 class SchoolClassAdmin(ClassUploadAdminMixin, admin.ModelAdmin):
+    actions = ['export_workflow_action']
     list_display = ('name', 'school', 'session', 'teacher_name', 'shoot_display', 'pin_display', 'child_count', 'photo_count', 'orders_summary', 'tools')
     list_filter = ('session__year', 'session', 'school', 'shoot_date')
     search_fields = ('name', 'teacher_name', 'school__name', 'pin')
@@ -326,6 +330,7 @@ class SchoolClassAdmin(ClassUploadAdminMixin, admin.ModelAdmin):
         urls = super().get_urls()
         wrap = self.admin_site.admin_view
         custom = [
+            path('<uuid:class_id>/workflow-export.zip', wrap(self.export_workflow), name='schools_schoolclass_workflow_export'),
             path('<uuid:class_id>/new-session/', wrap(self.new_session), name='schools_schoolclass_new_session'),
             path('<uuid:class_id>/existing-child/', wrap(self.existing_child), name='schools_schoolclass_existing_child'),
             path('bulk-upload/', wrap(self.bulk_upload), name='schools_schoolclass_bulk_upload'),
@@ -341,6 +346,7 @@ class SchoolClassAdmin(ClassUploadAdminMixin, admin.ModelAdmin):
         return custom + urls
 
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        context['can_export_workflow'] = bool(obj and can_export_workflow(request.user))
         context['can_copy_roster'] = bool(
             obj and self.has_change_permission(request, obj) and self.has_add_permission(request)
             and request.user.has_perm('schools.add_child')
@@ -349,6 +355,23 @@ class SchoolClassAdmin(ClassUploadAdminMixin, admin.ModelAdmin):
             obj and self.has_change_permission(request, obj) and request.user.has_perm('schools.add_child')
         )
         return super().render_change_form(request, context, add, change, form_url, obj)
+
+    def changelist_view(self, request, extra_context=None):
+        return super().changelist_view(request, {**(extra_context or {}), 'can_import_workflow': workflow_delivery.can_deliver(request.user)})
+
+    @admin.action(description='Export references and orders for local photo workflow')
+    def export_workflow_action(self, request, queryset):
+        if not can_export_workflow(request.user):
+            raise PermissionDenied
+        return workflow_export_response(queryset)
+
+    def export_workflow(self, request, class_id):
+        if not can_export_workflow(request.user):
+            raise PermissionDenied
+        school_class = get_object_or_404(SchoolClass, pk=class_id)
+        if not self.has_view_or_change_permission(request, school_class):
+            raise PermissionDenied
+        return workflow_export_response(SchoolClass.objects.filter(pk=class_id))
 
     def new_session(self, request, class_id):
         source = get_object_or_404(SchoolClass.objects.select_related('school', 'session'), pk=class_id)

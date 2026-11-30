@@ -11,6 +11,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def allowed(relative):
     p = Path(relative)
+    if len(p.parts) > 1 and p.parts[0] == 'photo_workflow' and p.parts[1] in {
+        'data', 'input', 'output', '.models', '.preview',
+    }:
+        return False
     return not any(part in {".git", "node_modules", ".next", "venv", ".venv", "__pycache__", "media", "staticfiles", "backup", "backups"}
                    or part.startswith(".env") for part in p.parts) and p.suffix.lower() not in {".pem", ".key", ".pfx", ".sqlite3", ".dump"}
 

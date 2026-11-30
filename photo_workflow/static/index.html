@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AVE Photo Desk</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="/"><span class="brand-mark">A<span>V</span>E</span><span>PHOTO DESK<small>Local production workspace</small></span></a>
+  <div class="sidebar-label">YOUR WORKSPACE</div>
+  <button class="import-button" id="import"><span>＋</span> Import website export</button>
+  <input id="bundle" type="file" accept=".zip,application/zip" hidden>
+  <nav id="jobs" aria-label="Imported jobs"></nav>
+  <div class="sidebar-footer"><span class="local-icon">▣</span><div>Running on your computer<small id="device">Face model loads when needed</small></div></div>
+</aside>
+<main>
+  <header class="topbar"><span class="eyebrow">AVE STUDIO / PRODUCTION</span><span class="local-badge">LOCAL WORKSPACE</span></header>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <section id="empty" class="empty-workspace">
+    <div class="empty-symbol"><span>▧</span><span>▧</span><span>▧</span></div>
+    <span class="eyebrow">FROM CAMERA FILES TO CHILDREN’S FOLDERS</span>
+    <h1>Every photo.<br>The right child.</h1>
+    <p>Bring in your classroom references, match your exported JPEGs,<br class="desktop-only"> and review everything before making sorted copies.</p>
+    <button class="primary" id="empty-import">Import website export</button>
+    <div class="empty-steps"><div><b>01</b><strong>Import</strong><span>Children, orders & references</span></div><div><b>02</b><strong>Match & review</strong><span>Your existing JPEG exports</span></div><div><b>03</b><strong>Sort & deliver</strong><span>Approved, verified file copies</span></div></div>
+    <p class="quiet">Your workspace is empty. Nothing is imported or processed automatically.</p>
+  </section>
+  <section id="workspace" hidden>
+    <div class="heading"><div><span class="eyebrow" id="session-label"></span><h1 id="job-name"></h1><p id="job-subtitle"></p></div><button class="secondary" id="settings-toggle">Job settings</button></div>
+    <div class="steps" id="steps"><button data-tab="setup">01 <span>References & input</span></button><button data-tab="review">02 <span>Match & review</span></button><button data-tab="export">03 <span>Sorted output</span></button></div>
+    <section id="progress-box" class="progress-box" hidden><div><strong id="progress-message"></strong><button id="pause" class="secondary">Pause after current file</button></div><progress id="progress" max="100" value="0"></progress></section>
+    <section id="setup-panel" class="panel">
+      <div class="stats" id="stats"></div>
+      <div class="setup-grid">
+        <article class="card"><span class="eyebrow">WEBSITE SNAPSHOT</span><h2>Your classroom references</h2><p>Choose which classes to compare against this folder.</p><div id="classes" class="class-list"></div><div id="reference-warnings" class="warning" hidden></div><div id="references" class="reference-strip"></div></article>
+        <article class="card"><span class="eyebrow">EXISTING JPEG EXPORTS</span><h2>Select an input folder</h2><p>Browse inside the folder mounted into Docker. Scanning records the files; matching is a separate action.</p><div class="folder-path" id="input-root"></div><label for="dataset">Folder relative to input</label><div class="inline"><input id="dataset" value="." placeholder="."><button class="secondary" id="browse">Browse</button></div><div id="folder-browser" hidden></div><button class="primary full" id="scan">Scan JPEG folder</button><p class="quiet">Output files are copied to a separate folder. Card 2 is excluded.</p></article>
+      </div>
+      <article class="card settings" id="settings-panel" hidden><h2>Processing settings</h2><div class="fields"><label>Processing device<select id="device-select"><option value="auto">Automatic (GPU when available)</option><option value="cpu">CPU</option><option value="cuda">NVIDIA GPU</option></select></label><label>Maximum face distance<input id="threshold" type="number" step="0.05" min="0.1" max="2"></label><label>Minimum lead over next match<input id="margin" type="number" step="0.05" min="0" max="1"></label></div><p class="quiet">Smaller distance and a larger lead make matching more selective. Review remains required.</p><button class="secondary" id="save-settings">Save settings</button></article>
+    </section>
+    <section id="review-panel" class="panel" hidden>
+      <div class="review-summary"><div><h2>Match, then make it yours.</h2><p id="review-summary"></p></div><button class="primary" id="match">Run face matching</button></div>
+      <div class="toolbar"><input type="search" id="search" placeholder="Find a filename or capture group…" aria-label="Search files"><select id="review-filter" aria-label="Review status"><option value="pending">Needs review</option><option value="all">All eligible files</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="unassigned">No assignment</option></select><select id="role-filter" aria-label="File type"><option value="all">All file types</option></select><select id="child-filter" aria-label="Child"><option value="all">All children</option></select></div>
+      <div class="inline spread review-actions"><div id="child-context"></div><button class="secondary" id="approve-visible">Approve visible assignments</button></div>
+      <div id="photo-grid" class="photo-grid"></div><div class="pagination"><button class="secondary" id="previous">Previous</button><span id="page-label"></span><button class="secondary" id="next">Next</button></div>
+    </section>
+    <section id="export-panel" class="panel" hidden>
+      <div class="review-summary"><div><h2>Ready for the next step.</h2><p>Export approved photos and layouts as renamed copies. Every printed copy gets its own JPEG file.</p></div><button class="primary" id="export">Export approved copies</button></div>
+      <div id="export-summary"></div>
+      <article class="card"><div class="inline spread"><div><span class="eyebrow">PACKAGE FULFILLMENT</span><h2>Choose the JPEG for each product</h2></div><button class="secondary" id="reload-plan">Refresh print plan</button></div><p>A product with one approved matching file is selected automatically. Choose explicitly when there are several, or when an extra uses an ordinary photo.</p><div id="print-plan"></div></article>
+      <details class="card"><summary>Package recipes</summary><p>Match each website package to its printed products, source file types and copy counts. These rules copy your existing JPEGs.</p><div id="recipe-editor"></div><div class="inline"><input id="new-package-code" placeholder="New package code" maxlength="12" aria-label="New package code"><button class="secondary" id="add-package">Add package</button></div><button class="primary recipe-save" id="save-recipes">Save package recipes</button></details>
+      <article class="card"><span class="eyebrow">FINAL WEBSITE REVIEW</span><h2>Deliver after approval</h2><p>The export includes <code>album-return.json</code> and an <code>Albums</code> folder. In the website admin, open <strong>Import local workflow</strong>, select that manifest and the export folder, upload the photos, review the staged albums, and publish when ready.</p><p class="quiet">Only photo exports enter online albums. Calendar and card designs stay in the local production folders.</p></article>
+    </section>
+  </section>
+</main>
+<dialog id="review-dialog"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><div id="review-detail"></div></dialog>
+</body></html>

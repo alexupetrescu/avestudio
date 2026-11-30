@@ -94,6 +94,11 @@ class ReleaseTests(unittest.TestCase):
                         deployment.fresh_backup()
 
     def test_private_context_excludes_data_and_credentials(self):
+        for path in ['photo_workflow/data/references/child.jpg', 'photo_workflow/input/photo.jpg',
+                     'photo_workflow/output/album.jpg', 'photo_workflow/.models/weights.pt',
+                     'photo_workflow/.preview/data/export.zip']:
+            self.assertFalse(context.allowed(path), path)
+        self.assertTrue(context.allowed('photo_workflow/bundles.py'))
         for path in ["backend/.env", "backend/media/photo.jpg", "backup/secret.json", "frontend/.env.production.local",
                      "backend/db.sqlite3", "ops/private.key", "frontend/node_modules/module/index.js"]:
             self.assertFalse(context.allowed(path), path)

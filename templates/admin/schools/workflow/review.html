@@ -1,0 +1,30 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="module" style="padding:20px">
+  <h1>Delivery {{ delivery.batch_id }}</h1>
+  <p><strong>{{ delivery.get_status_display }}</strong> · {{ uploaded }} / {{ total }} photographs uploaded</p>
+  {% if delivery.status == 'draft' %}
+  <p>Review the photos under each child. If an assignment needs correction, update it in Photo Desk and create a new export.</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="check"><button type="submit" class="button">Run optional website face check</button></form>
+  <p>A second run of the same model can flag disagreements; it does not replace your review.</p>
+  {% endif %}
+</div>
+{% for group in groups %}
+<section class="module" style="padding:20px;margin-top:20px">
+  <h2>{{ group.child.full_name }} · {{ group.child.school_class.name }}</h2>
+  <div style="display:flex;gap:16px;flex-wrap:wrap">
+  {% for item in group.files %}
+    <figure style="margin:0;width:190px">
+      {% if item.image %}<img loading="lazy" src="{% url 'admin:schools_workflowdelivery_preview' delivery.pk item.pk %}" alt="Staged photograph for {{ group.child.full_name }}" style="width:190px;height:220px;object-fit:contain;background:var(--darkened-bg)">{% else %}<p>Waiting for upload</p>{% endif %}
+      <figcaption style="overflow-wrap:anywhere;font-size:12px">{{ item.key }}{% if item.face_check %}<br><strong>{{ item.face_check.message }}</strong>{% endif %}</figcaption>
+    </figure>
+  {% endfor %}
+  </div>
+</section>
+{% empty %}<p>This delivery contains no staged photographs.</p>{% endfor %}
+{% if delivery.status == 'draft' %}
+<div class="submit-row" style="margin-top:24px">
+  {% if ready %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="publish"><p><label><input type="checkbox" name="confirmed" value="yes" required> I reviewed the staged photos and their child assignments.</label></p><button type="submit" class="default">Publish to existing parent albums</button></form>{% else %}<p>Finish uploading every file before publishing.</p><a href="{% url 'admin:schools_workflowdelivery_import' %}">Continue upload</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,5 +1,11 @@
 # Ghid: Oferta Școli & Grădinițe 2026
 
+Pentru sortarea locală a JPEG-urilor cu portretele de referință și comenzile din
+site, vezi [AVE Photo Desk](photo_workflow/README.md). Exportul ZIP din admin și
+importul într-o livrare draft sunt acțiuni manuale; publicarea către părinți are
+o confirmare separată. Actualizarea necesită migrarea
+`schools.0011_local_workflow_deliveries` și publicarea normală a backend-ului.
+
 Pentru accesul asistenților pe telefon, vezi [Assistant CRM](CRM_SETUP.md).
 Interfața Next.js este la `/crm/`; accesul se acordă separat pentru fiecare clasă existentă.
 

@@ -606,3 +606,37 @@ class AssistantUploadReceipt(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['user', 'key'], name='unique_assistant_upload')]
+
+
+class WorkflowDelivery(models.Model):
+    """A local return stays separate from parent albums until staff publish it."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    batch_id = models.UUIDField(unique=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    manifest = models.JSONField()
+    status = models.CharField(max_length=12, choices=[('draft', 'Draft'), ('published', 'Published')], default='draft')
+    created_at = models.DateTimeField(auto_now_add=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Local workflow delivery'
+        verbose_name_plural = 'Local workflow deliveries'
+
+    def __str__(self):
+        return f'{str(self.batch_id)[:8]} · {self.status}'
+
+
+class WorkflowDeliveryFile(models.Model):
+    delivery = models.ForeignKey(WorkflowDelivery, related_name='files', on_delete=models.CASCADE)
+    key = models.CharField(max_length=120)
+    school_class = models.ForeignKey(SchoolClass, on_delete=models.PROTECT)
+    child_ids = models.JSONField(default=list)
+    sha256 = models.CharField(max_length=64)
+    relative_path = models.CharField(max_length=1000)
+    image = models.ImageField(upload_to=upload_orig, storage=school_media_storage, max_length=500, blank=True)
+    photo = models.ForeignKey(ClassPhoto, null=True, blank=True, on_delete=models.SET_NULL)
+    face_check = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['delivery', 'key'], name='unique_workflow_delivery_file')]

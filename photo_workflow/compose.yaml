@@ -1,0 +1,33 @@
+name: avestudio-photo-workflow
+services:
+  photo-desk:
+    build:
+      context: ..
+      dockerfile: photo_workflow/Dockerfile
+      args:
+        TORCH_FLAVOR: cpu
+    ports:
+      - "127.0.0.1:${WORKFLOW_PORT:-8787}:8787"
+    volumes:
+      - type: bind
+        source: ${WORKFLOW_INPUT_DIR:-./input}
+        target: /input
+        read_only: true
+      - type: bind
+        source: ${WORKFLOW_OUTPUT_DIR:-./output}
+        target: /output
+      - workflow-data:/data
+      - workflow-models:/models
+    mem_limit: ${WORKFLOW_MEMORY:-6g}
+    cpus: ${WORKFLOW_CPUS:-6}
+    environment:
+      WORKFLOW_CPU_THREADS: ${WORKFLOW_CPU_THREADS:-4}
+    init: true
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  workflow-data:
+  workflow-models:

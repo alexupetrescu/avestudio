@@ -10,6 +10,7 @@
 <li><a href="{% url 'admin:schools_schoolclass_print_cards' original.pk %}" target="_blank" rel="noopener">{% translate 'Print QR cards' %}</a></li>
 <li><a href="{% url 'admin:schools_schoolclass_list_pdf' original.pk %}" target="_blank" rel="noopener">{% translate 'Order list (PDF)' %}</a></li>
 <li><a href="{% url 'admin:schools_schoolclass_export' original.pk %}">{% translate 'Export orders (CSV)' %}</a></li>
+{% if can_export_workflow %}<li><a href="{% url 'admin:schools_schoolclass_workflow_export' original.pk %}">{% translate 'Export for local photo workflow (ZIP)' %}</a></li>{% endif %}
 {% endif %}
 {{ block.super }}
 {% endblock %}

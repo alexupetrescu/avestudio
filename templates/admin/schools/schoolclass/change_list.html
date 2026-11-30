@@ -2,6 +2,7 @@
 {% load i18n admin_urls %}
 
 {% block object-tools-items %}
+{% if can_import_workflow %}<li><a href="{% url 'admin:schools_workflowdelivery_import' %}" class="addlink">{% translate 'Import local workflow' %}</a></li>{% endif %}
 <li>
     <a href="{% url 'admin:schools_schoolclass_bulk_upload' %}" class="addlink">
         {% translate 'Bulk upload photos' %}

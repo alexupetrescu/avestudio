@@ -83,3 +83,10 @@ frontend/public/360s/*.png
 # Local dotenv files
 .env*
 !**/.env.example
+
+# Local photo workflow: private snapshots, references, previews and output copies
+/photo_workflow/data/
+/photo_workflow/output/
+/photo_workflow/input/
+/photo_workflow/.models/
+/photo_workflow/.preview/
