@@ -90,7 +90,11 @@ class WebsiteExportTests(TestCase):
         })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'application/zip')
-        response.close()
+        # Consume the streaming response through Django's test-client wrapper.
+        # Closing it directly emits request_finished outside that wrapper and
+        # closes PostgreSQL's connection inside the class-level test transaction.
+        with zipfile.ZipFile(BytesIO(b''.join(response.streaming_content))) as archive:
+            self.assertEqual(len(read_bundle(archive)['children']), 1)
 
 
 class WebsiteDeliveryTests(TestCase):
