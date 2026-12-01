@@ -15,9 +15,11 @@ from photo_workflow.bundles import read_bundle
 from .models import Child, FaceReference, School, SchoolClass
 from .test_workflow import image_bytes
 from .workflow_connect import MAX_AGE, SALT
+from .tests import HTTPSClient
 
 
 class WorkflowConnectTests(TestCase):
+    client_class = HTTPSClient
     @classmethod
     def setUpTestData(cls):
         cls.operator = get_user_model().objects.create_superuser('connect-operator', password='test-only')
@@ -38,7 +40,7 @@ class WorkflowConnectTests(TestCase):
                                 HTTP_AUTHORIZATION='Bearer ' + (code or self.code()))
 
     def test_staff_wizard_requires_csrf_before_issuing_code(self):
-        client = Client(enforce_csrf_checks=True)
+        client = HTTPSClient(enforce_csrf_checks=True)
         client.force_login(self.operator)
         response = client.get(reverse('photo-desk-connect'))
         self.assertEqual(response.status_code, 200)
