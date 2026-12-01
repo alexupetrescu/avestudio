@@ -1,0 +1,20 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div style="max-width:1000px">
+  <h1>Import into Photo Desk</h1>
+  <p>Connect Photo Desk on your computer, then select schools and classrooms in its import wizard. Data is pulled directly from this website using read-only staff access.</p>
+  <fieldset class="module aligned" style="padding:16px;margin-bottom:24px">
+    <h2>Connect your local app</h2>
+    <p>A code grants read-only access to the import list and selected classroom exports for {{ expires_minutes }} minutes. It cannot change orders, photos, albums or PINs. Keep it private.</p>
+    <form method="post">{% csrf_token %}<button type="submit" name="action" value="connect" class="button">Create temporary access code</button></form>
+    {% if access_code %}<p><label for="photo-desk-code">Paste this code into Photo Desk on your computer:</label></p><textarea id="photo-desk-code" rows="3" readonly style="width:100%;max-width:800px">{{ access_code }}</textarea>{% endif %}
+  </fieldset>
+    <h2>Available on this website</h2>
+    <p>Choose what to import in Photo Desk after connecting. Recorded portraits include references shared through linked child identities. Image availability and usability are checked before matching.</p>
+    {% regroup catalog by school as schools %}
+    {% for school in schools %}
+    <fieldset class="module" style="padding:12px;margin-bottom:16px"><legend><strong>{{ school.grouper }}</strong></legend>
+      {% for classroom in school.list %}<div style="padding:10px;border-bottom:1px solid var(--hairline-color)"><strong>{{ classroom.name }}</strong> · {{ classroom.session }}<br><small>{{ classroom.children }} children · {{ classroom.portraits }} with recorded portraits</small></div>{% endfor %}
+    </fieldset>{% empty %}<p>No classrooms are available yet.</p>{% endfor %}
+</div>
+{% endblock %}

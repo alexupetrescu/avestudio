@@ -9,6 +9,7 @@ from portfolio.views import PortfolioViewSet, CategoryViewSet, site_settings
 from clients.views import ClientAlbumViewSet, GoogleDriveAlbumViewSet, verify_pin, download_album, proxy_google_drive_image
 from backend.views import list_google_drive_images, get_google_drive_folder_info
 from schools import views as school_views
+from schools import workflow_connect
 
 router = DefaultRouter()
 router.register(r'portfolio', PortfolioViewSet)
@@ -17,6 +18,9 @@ router.register(r'albums', ClientAlbumViewSet)
 router.register(r'drive-albums', GoogleDriveAlbumViewSet, basename='drive-album')
 
 urlpatterns = [
+    path('admin/photo-desk/', workflow_connect.connect, name='photo-desk-connect'),
+    path('api/photo-desk/catalog/', workflow_connect.available, name='photo-desk-catalog'),
+    path('api/photo-desk/export/', workflow_connect.download, name='photo-desk-export'),
     path('admin/', admin.site.urls),
     path('api/assistant/', include('schools.assistant_urls')),
     path('sitemap.xml', sitemap, {'sitemaps': sitemaps}, name='django.contrib.sitemaps.views.sitemap'),
