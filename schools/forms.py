@@ -3,6 +3,7 @@ from .models import ChildProfile, PhotoSession
 
 
 class ChildReferencePhotoForm(forms.Form):
+    person = forms.ChoiceField(label='Portret pentru', choices=[('primary', 'Copil')], required=False)
     image = forms.ImageField(
         label='Choose a photo', required=False,
         widget=forms.FileInput(attrs={'accept': 'image/*'}),
@@ -16,8 +17,16 @@ class ChildReferencePhotoForm(forms.Form):
         label='Run face matching after upload', required=False, initial=True,
     )
 
+    def __init__(self, *args, child=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if child:
+            self.fields['person'].choices = [('primary', child.first_name)]
+            if child.with_sibling and child.sibling_first_name:
+                self.fields['person'].choices += [('sibling', child.sibling_first_name)]
+
     def clean(self):
         cleaned = super().clean()
+        cleaned['person'] = cleaned.get('person') or 'primary'
         image = cleaned.get('image')
         camera_image = cleaned.get('camera_image')
         if image and camera_image:
@@ -26,6 +35,47 @@ class ChildReferencePhotoForm(forms.Form):
             raise forms.ValidationError('Choose a photo or take one with your phone camera.')
         cleaned['reference_image'] = image or camera_image
         return cleaned
+
+
+class FaceReferenceForm(forms.ModelForm):
+    person = forms.ChoiceField(label='Copil', choices=[('primary', 'Copil')], required=False)
+
+    class Meta:
+        from .models import FaceReference
+        model = FaceReference
+        fields = ('person', 'image')
+
+    def __init__(self, *args, child=None, **kwargs):
+        from .siblings import reference_person
+        super().__init__(*args, **kwargs)
+        self.child = child or (self.instance.child if self.instance.child_id else None)
+        if self.child:
+            self.fields['person'].choices = [('primary', self.child.first_name)]
+            if self.child.sibling_first_name:
+                self.fields['person'].choices += [('sibling', self.child.sibling_first_name)]
+            self.initial['person'] = reference_person(self.child, self.instance) if self.instance.pk else 'primary'
+
+    def clean(self):
+        from .siblings import reference_person
+        cleaned = super().clean()
+        if cleaned.get('person') == 'sibling' and not self.child.with_sibling:
+            if not self.instance.pk or reference_person(self.child, self.instance) != 'sibling' or 'image' in self.changed_data:
+                self.add_error('person', 'Bifează Cu frate/soră pentru a adăuga un portret nou al fratelui/surorii.')
+        return cleaned
+
+    def save(self, commit=True):
+        from .siblings import reference_key
+        person = self.cleaned_data.get('person') or 'primary'
+        if self.child.with_sibling or person == 'primary':
+            self.instance.person_key = reference_key(self.child, person)
+        if 'image' in self.changed_data or 'person' in self.changed_data:
+            self.instance.embedding, self.instance.additional_embeddings, self.instance.embedding_model = None, [], ''
+        return super().save(commit=commit)
+
+
+class FaceReferenceInlineFormSet(forms.models.BaseInlineFormSet):
+    def get_form_kwargs(self, index):
+        return {**super().get_form_kwargs(index), 'child': self.instance}
 
 
 class NewSessionRosterForm(forms.Form):

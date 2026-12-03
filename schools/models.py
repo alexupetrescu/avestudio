@@ -315,6 +315,8 @@ class Child(models.Model):
     legacy_package_quantities = models.JSONField(default=dict, editable=False)
     with_sibling = models.BooleanField('Cu frate/soră', default=False,
         help_text='Un singur pachet pentru frați: toate fotografiile în albumul comun; calendarul preferă o fotografie cu ambii copii.')
+    sibling_first_name = models.CharField('Prenume frate/soră', max_length=120, blank=True,
+        help_text='Prenumele celuilalt copil din același pachet și album. Fiecare copil poate avea propriul portret.')
     merged_child_ids = models.JSONField(default=list, blank=True, editable=False)
     notes = models.CharField(max_length=255, blank=True)
     pin = models.CharField(max_length=4, default=generate_pin, help_text='PIN for the child album')
@@ -334,7 +336,11 @@ class Child(models.Model):
 
     @property
     def full_name(self) -> str:
-        return f"{self.last_name} {self.first_name}".strip()
+        return f"{self.last_name} {self.given_names}".strip()
+
+    @property
+    def given_names(self) -> str:
+        return ' & '.join([self.first_name, self.sibling_first_name] if self.with_sibling and self.sibling_first_name else [self.first_name])
 
     @property
     def album_url(self) -> str:
@@ -378,7 +384,10 @@ class Child(models.Model):
     def save(self, *args, **kwargs):
         self.first_name = self.first_name.strip()
         self.last_name = self.last_name.strip()
-        self.match_key = fold_name(f"{self.last_name} {self.first_name}")
+        self.sibling_first_name = self.sibling_first_name.strip()
+        self.match_key = fold_name(self.full_name)
+        if kwargs.get('update_fields') is not None:
+            kwargs['update_fields'] = set(kwargs['update_fields']) | {'match_key'}
         if self.package_a and self.package_b:
             raise ValidationError('Alegeți fie Pachetul Standard (A), fie Pachetul Extra (B), nu amândouă.')
         with transaction.atomic():
@@ -606,6 +615,7 @@ class AssistantUploadReceipt(models.Model):
     child = models.ForeignKey(Child, on_delete=models.CASCADE)
     key = models.UUIDField()
     kind = models.CharField(max_length=12, choices=[('photo', 'Album photo'), ('reference', 'Reference portrait')])
+    reference_person = models.CharField(max_length=7, default='primary', choices=[('primary', 'Copil'), ('sibling', 'Frate/soră')])
     filename = models.CharField(max_length=255)
     size = models.PositiveBigIntegerField()
     created_at = models.DateTimeField(auto_now_add=True)

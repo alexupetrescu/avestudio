@@ -218,7 +218,11 @@ class Workflow:
         replacements = job['config'].get('reference_replacements', {})
         refs = ([r for r in job['document']['references'] if r['child_id'] not in replacements or enabled(job, r['child_id'])]
                 + list(replacements.values()) + job['config'].get('reference_supplements', []))
-        return [{**ref, **({'with_sibling': True} if enabled(job, ref['child_id']) else {})} for ref in refs]
+        structured = {child['id']: child for child in job['document']['children'] if child.get('sibling_first_name')}
+        return [{**ref, **({'with_sibling': True} if enabled(job, ref['child_id']) and ref['child_id'] not in structured
+                          else {'with_sibling': False} if 'with_sibling' in ref else {}),
+                 **({'person_key': ref['child_id'], 'person_name': structured[ref['child_id']].get('first_name', '')}
+                    if ref['child_id'] in structured and not ref.get('person_key') else {})} for ref in refs]
 
     def reference_path(self, job, reference):
         return within(self.store.root / 'imports' / job['config']['import_folder'], reference['image'])
@@ -289,7 +293,7 @@ class Workflow:
                                  'embedding': faces[0]['embedding'] if usable else None,
                                  'embeddings': [face['embedding'] for face in faces] if usable else [],
                                  'quality': faces[0].get('quality', {}) if len(faces) == 1 else {},
-                                 'message': 'Reference faces passed size and detail checks. Confirm these are the right children.' if usable and reference.get('with_sibling') else 'One face passed size and detail checks. Confirm this is the right child.' if usable else 'No usable face detected. Choose a clearer portrait.' if not faces else 'More than one face detected. Choose a photo of this child alone, or mark Cu frate/soră for a shared family order.' if len(faces) > 1 and not reference.get('with_sibling') else '; '.join(faces[0].get('quality', {}).get('issues', [])) or 'Face data could not be used. Choose another portrait.'}
+                                 'message': 'Reference faces passed size and detail checks. Confirm these are the right children.' if usable and reference.get('with_sibling') else 'One face passed size and detail checks. Confirm this is the right child.' if usable else 'No usable face detected. Choose a clearer portrait.' if not faces else 'More than one face detected. Choose a portrait of just this child for this reference slot.' if len(faces) > 1 and not reference.get('with_sibling') else '; '.join(faces[0].get('quality', {}).get('issues', [])) or 'Face data could not be used. Choose another portrait.'}
                     except (OSError, ValueError) as error:
                         check = {'status': 'problem', 'embedding': None, 'message': 'Cannot read reference: ' + str(error)[:160]}
                 self.store.cache_set(key, {**check, 'checked_at': now()})

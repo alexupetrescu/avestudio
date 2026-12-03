@@ -20,6 +20,8 @@ from . import face_engine, pricing
 from .offers import catalog_for_class, child_package_quantities
 from .face_tasks import add_match, start_face_job
 from .forms import ChildReferencePhotoForm, ExistingChildForm, NewSessionRosterForm, ChildPackageForm, ChildPackageInlineFormSet, SessionPackageFormSet
+from .forms import FaceReferenceForm, FaceReferenceInlineFormSet
+from .siblings import latest_reference, reference_key
 from .sessions import album_enrollments, copy_roster
 from .uploads import ClassUploadAdminMixin
 from .pdf import class_list_filename, render_class_list_pdf
@@ -118,9 +120,9 @@ class ChildInline(admin.TabularInline):
     template = 'admin/schools/child/inline.html'
 
     class Media:
-        js = ('admin/js/child_roster.js',)
+        js = ('admin/js/child_roster.js?v=20261204-siblings',)
         css = {'all': ('admin/css/child_sort.css',)}
-    fields = ('last_name', 'first_name', 'with_sibling', 'package_a', 'package_b', 'package_c', 'package_d', 'package_e',
+    fields = ('last_name', 'first_name', 'with_sibling', 'sibling_first_name', 'package_a', 'package_b', 'package_c', 'package_d', 'package_e',
               'entry_index', 'added_at', 'pin', 'reference_photo', 'photo_count', 'album_link')
     readonly_fields = ('entry_index', 'added_at', 'pin', 'reference_photo', 'photo_count', 'album_link')
     show_change_link = True
@@ -150,15 +152,14 @@ class ChildInline(admin.TabularInline):
         if not references and obj.profile_id:
             previous = FaceReference.objects.filter(child__profile_id=obj.profile_id).last()
             references = [previous] if previous else []
-        preview = (
-            format_html('<img src="{}" class="ave-thumb ave-thumb-sm" alt="Reference photo" loading="lazy"> ',
-                        references[-1].image.url)
-            if references else ''
-        )
-        return format_html(
-            '{}<a href="{}">Upload / Camera</a>', preview,
-            reverse('admin:schools_child_upload_reference', args=[obj.pk]),
-        )
+        people = [('primary', obj.first_name)]
+        if obj.with_sibling and obj.sibling_first_name:
+            people.append(('sibling', obj.sibling_first_name))
+        return format_html_join('', '<div>{}<a href="{}">{} · Upload / Camera</a></div>', (
+            (format_html('<img src="{}" class="ave-thumb ave-thumb-sm" alt="{}" loading="lazy"> ', portrait.image.url, name) if (portrait := latest_reference(obj, person, references)) else '',
+             reverse('admin:schools_child_upload_reference', args=[obj.pk]) + '?person=' + person, name)
+            for person, name in people
+        ))
     reference_photo.short_description = 'Reference photo'
 
     def photo_count(self, obj):
@@ -174,8 +175,10 @@ class ChildInline(admin.TabularInline):
 
 class FaceReferenceInline(admin.TabularInline):
     model = FaceReference
+    form = FaceReferenceForm
+    formset = FaceReferenceInlineFormSet
     extra = 0
-    fields = ('preview', 'image', 'has_embedding', 'created_at')
+    fields = ('person', 'preview', 'image', 'has_embedding', 'created_at')
     readonly_fields = ('preview', 'has_embedding', 'created_at')
 
     def preview(self, obj):
@@ -686,7 +689,7 @@ class ChildAdmin(admin.ModelAdmin):
     list_filter = ('school_class__session__year', 'school_class__session', 'school_class__school',
                    ('school_class', admin.RelatedOnlyFieldListFilter),
                    ('package_choices', admin.RelatedOnlyFieldListFilter))
-    search_fields = ('first_name', 'last_name', 'pin', 'school_class__name', 'school_class__school__name', 'package_choices__package__name', 'package_choices__code')
+    search_fields = ('first_name', 'sibling_first_name', 'last_name', 'pin', 'school_class__name', 'school_class__school__name', 'package_choices__package__name', 'package_choices__code')
     list_select_related = ('school_class__school', 'school_class__session', 'profile')
     readonly_fields = ('entry_index', 'pin', 'qr_code', 'album_panel', 'match_key', 'created_at', 'session_history')
     autocomplete_fields = ('profile',)
@@ -694,7 +697,7 @@ class ChildAdmin(admin.ModelAdmin):
     actions = ['print_cards']
     change_form_template = 'admin/schools/child/change_form.html'
     fieldsets = (
-        ('Child', {'fields': ('school_class', 'last_name', 'first_name', 'with_sibling', 'notes', 'profile')}),
+        ('Child', {'fields': ('school_class', 'last_name', 'first_name', 'with_sibling', 'sibling_first_name', 'notes', 'profile')}),
         ('Order', {'fields': ('package_selection',),
                    'description': 'Enter the number of copies of each package. A and B are alternative base packages.'}),
         ('Album access', {'fields': ('album_panel', 'pin', 'qr_code', 'match_key')}),
@@ -726,9 +729,10 @@ class ChildAdmin(admin.ModelAdmin):
         form = ChildReferencePhotoForm(
             request.POST if request.method == 'POST' else None,
             request.FILES if request.method == 'POST' else None,
+            child=child, initial={'person': request.GET.get('person', 'primary')},
         )
         if request.method == 'POST' and form.is_valid():
-            FaceReference.objects.create(child=child, image=form.cleaned_data['reference_image'])
+            FaceReference.objects.create(child=child, image=form.cleaned_data['reference_image'], person_key=reference_key(child, form.cleaned_data['person']))
             messages.success(request, f'Reference photo added for {child.full_name}.')
             if form.cleaned_data['run_matching']:
                 start_face_job(child.school_class, reset=True)
@@ -740,8 +744,7 @@ class ChildAdmin(admin.ModelAdmin):
             'opts': self.model._meta,
             'child': child,
             'form': form,
-            'reference': (FaceReference.objects.filter(child__profile_id=child.profile_id).last()
-                          if child.profile_id else child.face_references.last()),
+            'reference': latest_reference(child, form.data.get('person', 'primary') if form.is_bound else request.GET.get('person', 'primary')),
         }
         return TemplateResponse(request, 'admin/schools/child/reference_photo.html', context)
 

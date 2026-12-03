@@ -11,6 +11,7 @@ RUN python -m photo_workflow.model_files /opt/ave-models
 RUN groupadd --gid 1000 workflow && useradd --uid 1000 --gid 1000 --no-create-home workflow \
     && mkdir /data /output /input /models && chown workflow:workflow /data /output /input /models
 COPY --chown=workflow:workflow photo_workflow /app/photo_workflow
+COPY static/admin/css/ave-theme.css /app/static/admin/css/ave-theme.css
 USER workflow
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \

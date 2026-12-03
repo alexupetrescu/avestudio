@@ -43,7 +43,8 @@
         if (open) row.querySelectorAll('.package-disclosure').forEach(details => { details.open = true; });
       }
       function update(row) {
-        const name = `${field(row, 'last_name')} ${field(row, 'first_name')}`.trim();
+          const sibling = row.querySelector('.field-with_sibling input')?.checked && field(row, 'sibling_first_name');
+          const name = `${field(row, 'last_name')} ${field(row, 'first_name')}${sibling ? ` & ${sibling}` : ''}`.trim();
         row.querySelector('.ave-child-title').textContent = name;
         const selected = [];
         let total = 0;

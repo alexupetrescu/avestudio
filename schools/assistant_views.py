@@ -26,6 +26,7 @@ from backend.serializers import ChildOrderSerializer
 from .forms import QueuedPhotoForm
 from .offers import catalog_data, default_package_ids
 from .models import AssistantUploadReceipt, Child, ClassPhoto, FaceReference, PhotoMatch, SchoolClass
+from .siblings import latest_reference, reference_key
 
 logger = logging.getLogger(__name__)
 
@@ -143,20 +144,22 @@ def class_queryset(user):
 
 def child_data(child):
     references = list(child.face_references.all())
-    latest = references[0] if references else None
+    latest = latest_reference(child, references=references)
+    sibling = latest_reference(child, 'sibling', references) if child.with_sibling else None
     reference_url = reverse('assistant:reference-preview', args=[child.school_class_id, child.pk]) if latest else None
     return {
         **ChildOrderSerializer(child).data,
         'created_at': child.created_at.isoformat() if child.created_at else None,
         'entry_index': child.entry_index, 'photo_count': child.photo_count,
         'reference_url': f'{reference_url}?v={latest.pk}' if latest else None,
+        'sibling_reference_url': f'{reverse("assistant:reference-preview", args=[child.school_class_id, child.pk])}?person=sibling&v={sibling.pk}' if sibling else None,
     }
 
 
 def children_queryset():
     return Child.objects.select_related('school_class__school', 'school_class__session').annotate(photo_count=Count('photos', distinct=True)).prefetch_related(
         'school_class__session__package_offers__package__items', 'package_choices__package', 'childpackagechoice_set',
-        Prefetch('face_references', queryset=FaceReference.objects.order_by('-created_at', '-pk')),
+        Prefetch('face_references', queryset=FaceReference.objects.select_related('child').order_by('-created_at', '-pk')),
     ).order_by('entry_index')
 
 
@@ -221,6 +224,8 @@ def edit_child(request, class_id, child_id):
 
 
 def store_upload(request, child, kind):
+    person = request.POST.get('person', 'primary') if kind == 'reference' else 'primary'
+    key = reference_key(child, person) if kind == 'reference' else ''
     form = QueuedPhotoForm({'key': request.POST.get('key'), 'kind': 'images'}, request.FILES)
     if not form.is_valid():
         return JsonResponse({'error': ' '.join(str(error) for errors in form.errors.values() for error in errors)}, status=400)
@@ -230,14 +235,14 @@ def store_upload(request, child, kind):
             # The unique key serializes simultaneous retries across workers.
             receipt, created = AssistantUploadReceipt.objects.get_or_create(
                 user=request.user, key=form.cleaned_data['key'],
-                defaults={'child': child, 'kind': kind, 'filename': image.name, 'size': image.size},
+                defaults={'child': child, 'kind': kind, 'reference_person': person, 'filename': image.name, 'size': image.size},
             )
             if not created:
-                if (receipt.child_id, receipt.kind, receipt.filename, receipt.size) != (child.pk, kind, image.name, image.size):
+                if (receipt.child_id, receipt.kind, receipt.reference_person, receipt.filename, receipt.size) != (child.pk, kind, person, image.name, image.size):
                     return JsonResponse({'error': 'Identificatorul aparține altei fotografii.'}, status=409)
                 return JsonResponse({'ok': True, 'duplicate': True})
             if kind == 'reference':
-                FaceReference.objects.create(child=child, image=image)
+                FaceReference.objects.create(child=child, image=image, person_key=key)
             else:
                 photo = ClassPhoto.objects.create(school_class=child.school_class, image=image)
                 PhotoMatch.objects.create(photo=photo, child=child, source=PhotoMatch.SOURCE_MANUAL)
@@ -286,7 +291,9 @@ def photo_preview(request, class_id, child_id, photo_id):
 @endpoint(['GET'])
 def reference_preview(request, class_id, child_id):
     child = scoped_child(request, class_id, child_id)
-    reference = child.face_references.order_by('-created_at', '-pk').first()
+    person = request.GET.get('person', 'primary')
+    reference_key(child, person)
+    reference = latest_reference(child, person)
     if not reference:
         raise Http404
     return image_response(reference.image)

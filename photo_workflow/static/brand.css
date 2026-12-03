@@ -1,0 +1,44 @@
+/* Photo Desk uses the same AVE Studio tokens as the website, CRM and admin. */
+:root { --ink: var(--ave-ink); --muted: var(--ave-muted); --green: var(--ave-black); --line: var(--ave-line); --paper: var(--ave-page); --sidebar: var(--ave-black); --font: var(--ave-font-body); }
+body { -webkit-font-smoothing: antialiased; }
+::selection { background: var(--ave-gold-soft); color: var(--ave-black); }
+h1, .empty-workspace h1, .library-card h2 { font-family: var(--ave-font-heading); font-weight: 400; letter-spacing: -.035em; }
+h1 { font-size: clamp(2rem, 3.2vw, 2.85rem); line-height: 1.18; }
+h2, h3 { font-weight: 600; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline-color: var(--ave-gold); }
+button { border-radius: var(--ave-radius-button); }
+input, select, textarea { border-color: var(--ave-input-line); border-radius: var(--ave-radius-control); }
+input[type=checkbox], input[type=radio] { accent-color: var(--ave-black); }
+.sidebar { border-right: 1px solid #34302a; color: var(--ave-white); }
+.brand-mark { font-family: Georgia, serif; border-color: #514638; }
+.brand small, .sidebar-label, .sidebar-footer small, .job-button small { color: var(--ave-on-black-muted); }
+.local-icon { color: var(--ave-gold-light); }
+.import-button { background: transparent; color: var(--ave-white); border: 1px solid var(--ave-gold); border-radius: var(--ave-radius-button); }
+.import-button:hover { background: #29241b; }
+.job-button { color: var(--ave-on-black-muted); border-radius: var(--ave-radius-control); }
+.job-button.active { background: #29241b; box-shadow: inset 3px 0 var(--ave-gold); color: var(--ave-white); }
+.topbar { border-bottom-color: var(--ave-line); }
+.eyebrow { color: var(--ave-gold-text); font-weight: 600; }
+.local-badge { border-color: var(--ave-gold-soft); background: var(--ave-gold-wash); color: var(--ave-gold-text); border-radius: var(--ave-radius-button); }
+.primary { background: var(--ave-black); color: var(--ave-white); border-radius: var(--ave-radius-button); }
+.primary:hover:enabled { background: var(--ave-action-hover); }
+.secondary { color: var(--ave-ink); border-color: var(--ave-input-line); border-radius: var(--ave-radius-button); background: var(--ave-white); }
+.secondary:hover:enabled { background: var(--ave-gold-wash); }
+.text-button { color: var(--ave-gold-text); }
+.card, .library-card, .reference-dialog, dialog { border-color: var(--ave-line); border-radius: var(--ave-radius-card); box-shadow: var(--ave-shadow); background: var(--ave-surface); }
+.stats>div { border-color: var(--ave-line); border-radius: var(--ave-radius-card); }
+.steps button.active, .school-review-tabs button[aria-pressed=true] { color: var(--ave-ink); border-bottom-color: var(--ave-gold); }
+.folder-path, #folder-browser, .reference-photo, .detail-image, .context-reference { background: var(--ave-surface-subtle); }
+.notice { background: var(--ave-gold-wash); color: var(--ave-gold-text); border-color: var(--ave-gold-soft); }
+.empty-symbol span { color: var(--ave-gold-text); border-color: var(--ave-gold-soft); background: var(--ave-gold-wash); }
+.reference-photo:hover, .library-card:hover { border-color: var(--ave-gold); background: var(--ave-gold-wash); }
+.reference-photo strong { color: var(--ave-gold-text); }
+.reference-portraits { display: flex; flex-wrap: wrap; gap: .45rem; max-width: 150px; flex-shrink: 0; }
+.reference-portraits figure { margin: 0; width: 64px; }
+.reference-portraits figcaption { font-size: .7rem; overflow-wrap: anywhere; color: var(--ave-muted); margin-top: .2rem; }
+.reference-portraits img { width: 64px; height: 82px; object-fit: cover; border-radius: 6px; }
+.assignment-child.is-target, .assignment-child.drag-over { border-color: var(--ave-gold); background: var(--ave-gold-wash); }
+.print-choice-badge, .print-product-preview, .assignment-image-preview { background: var(--ave-surface-subtle); }
+.print-picker-candidate:hover { border-color: var(--ave-gold); }
+.warning { border-radius: var(--ave-radius-control); }
+@media (max-width: 650px) { h1 { font-size: 2rem; } .brand { margin-bottom: 0; } }

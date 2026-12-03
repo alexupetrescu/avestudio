@@ -7,6 +7,7 @@ from io import BytesIO
 import json
 import mimetypes
 import os
+import re
 from pathlib import Path
 import secrets
 import tempfile
@@ -126,6 +127,14 @@ def handler_for(workflow):
                 if url.path in ('/', '/app.js', '/style.css', '/references.css', '/library.css', '/schools.js', '/schools.css', '/resync.js', '/website.js', '/assignments.js', '/assignment-board.js', '/assignment-board.css', '/print-choices.js', '/print-choices.css'):
                     name = 'index.html' if url.path == '/' else url.path[1:]
                     return self.file(STATIC / name, mimetypes.guess_type(name)[0] or 'application/octet-stream')
+                if url.path == '/ave-theme.css':
+                    return self.file(STATIC.parent.parent / 'static' / 'admin' / 'css' / 'ave-theme.css', 'text/css')
+                if url.path == '/brand.css':
+                    return self.file(STATIC / 'brand.css', 'text/css')
+                if url.path == '/fonts.css':
+                    return self.file(STATIC / 'fonts.css', 'text/css')
+                if re.fullmatch(r'/fonts/[a-f0-9]{16}\.woff2', url.path):
+                    return self.file(STATIC / url.path.lstrip('/'), 'font/woff2')
                 self.json({'error': 'Not found.'}, 404)
             except PermissionError as error:
                 self.json({'error': str(error)}, 403)

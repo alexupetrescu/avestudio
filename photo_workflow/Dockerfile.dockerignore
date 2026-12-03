@@ -1,6 +1,10 @@
 **
 !photo_workflow/
 !photo_workflow/**
+!static/
+!static/admin/
+!static/admin/css/
+!static/admin/css/ave-theme.css
 photo_workflow/data/
 photo_workflow/input/
 photo_workflow/output/
