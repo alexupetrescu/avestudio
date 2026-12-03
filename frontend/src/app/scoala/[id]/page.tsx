@@ -21,6 +21,7 @@ export default function TeacherOrderPage({ params }: { params: Promise<{ id: str
     const [lastName, setLastName] = useState('');
     const [firstName, setFirstName] = useState('');
     const [newWithSibling, setNewWithSibling] = useState(false);
+    const [siblingFirstName, setSiblingFirstName] = useState('');
     const [newPackages, setNewPackages] = useState<PackageSelection>({ package_ids: [] });
 
     const PACKAGES = data?.offers ?? [];
@@ -64,11 +65,12 @@ export default function TeacherOrderPage({ params }: { params: Promise<{ id: str
         setError('');
         setBusy('add');
         try {
-            const child = await addChild(id, pin, { last_name: lastName, first_name: firstName, with_sibling: newWithSibling, ...newPackages });
+            const child = await addChild(id, pin, { last_name: lastName, first_name: firstName, with_sibling: newWithSibling, sibling_first_name: siblingFirstName, ...newPackages });
             setData({ ...data, children: [...data.children, child].sort((x, y) => `${x.last_name} ${x.first_name}`.localeCompare(`${y.last_name} ${y.first_name}`, 'ro')) });
             setLastName('');
             setFirstName('');
             setNewWithSibling(false);
+            setSiblingFirstName('');
             setNewPackages(selectedPackages(undefined, PACKAGES));
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Eroare');
@@ -220,7 +222,8 @@ export default function TeacherOrderPage({ params }: { params: Promise<{ id: str
                                         {busy === 'add' ? 'Se adaugă...' : 'Adaugă'}
                                     </button>
                                 </div>
-                                <label className="inline-flex items-center gap-2 mt-4 text-sm"><input type="checkbox" checked={newWithSibling} onChange={event => setNewWithSibling(event.target.checked)} /> Cu frate/soră — un singur pachet și album comun; scrie prenumele ambilor copii.</label>
+                                <label className="inline-flex items-center gap-2 mt-4 text-sm"><input type="checkbox" checked={newWithSibling} onChange={event => setNewWithSibling(event.target.checked)} /> Cu frate/soră — un singur pachet și album comun.</label>
+                                {newWithSibling && <label className="block mt-4 text-sm">Prenume frate/soră<input className="xmas-input mt-2" value={siblingFirstName} onChange={event => setSiblingFirstName(event.target.value)} required maxLength={120} /></label>}
                                 <div className="flex flex-wrap gap-x-6 gap-y-3 mt-5">
                                     {PACKAGES.map((p) => (
                                         <div key={p.id} className="package-choice"><label className="inline-flex items-center gap-2.5 text-sm cursor-pointer select-none min-h-11">
@@ -292,7 +295,7 @@ export default function TeacherOrderPage({ params }: { params: Promise<{ id: str
                                                 <tr key={c.id} className={busy === c.id ? 'opacity-50' : ''} style={{ borderTop: '1px solid var(--xmas-gold-soft)' }}>
                                                     <td className="px-4 py-3" style={{ color: 'var(--ave-muted)' }}>{i + 1}</td>
                                                     <td className="px-4 py-3 font-medium whitespace-nowrap" style={{ color: 'var(--xmas-ink)' }}>
-                                                        {c.last_name} {c.first_name}
+                                                        {c.full_name || `${c.last_name} ${c.first_name}`}
                                                         <label className="flex items-center gap-2 mt-2 text-xs font-normal"><input type="checkbox" checked={c.with_sibling ?? false} disabled={busy === c.id} onChange={event => changeSibling(c, event.target.checked)} /> Cu frate/soră</label>
                                                     </td>
                                                     {PACKAGES.map((p) => (

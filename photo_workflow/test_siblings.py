@@ -72,6 +72,42 @@ class SiblingTests(unittest.TestCase):
         returned = json.loads((directory / 'album-return.json').read_text())
         self.assertEqual({tuple(row['child_ids']) for row in returned['entries']}, {(CHILD,)})
 
+    def named_family(self):
+        document = snapshot()
+        document['children'] = [{**document['children'][0], 'name': 'Family One & Two', 'first_name': 'One',
+                                 'sibling_first_name': 'Two', 'with_sibling': True, 'orders': [{'code': 'A', 'quantity': 1}]}]
+        images = {'references/one.image': portrait('blue'), 'references/two.image': portrait('red')}
+        document['references'] = [{'id': name, 'child_id': CHILD, 'image': path, 'sha256': sha256(images[path]),
+                                   'person_key': key, 'person_name': label, 'embedding': None}
+                                  for name, path, key, label in [('one', 'references/one.image', CHILD, 'One'),
+                                                               ('two', 'references/two.image', CHILD + ':sibling', 'Two')]]
+        document['revision'] = sha256(canonical({key: value for key, value in document.items() if key != 'revision'}))
+        identifier = self.workflow.import_bundle(bundle(document, images))
+        self.workflow.engine, self.workflow.engine_setting = Engine(), 'auto'
+        return identifier
+
+    def test_separately_named_portraits_enroll_both_and_match_one_family(self):
+        identifier = self.named_family()
+        self.workflow.check_references(identifier)
+        self.assertTrue(self.workflow.reference_summary(self.workflow.store.get(identifier))['can_match'])
+        for name, color in [('one.jpg', 'blue'), ('two.jpg', 'red'), ('both.jpg', 'green')]:
+            jpeg(self.source / 'Photos' / name, color)
+        self.workflow.scan(identifier)
+        self.workflow.match(identifier)
+        for asset in self.workflow.store.assets(identifier):
+            self.assertEqual(asset['assigned'], [CHILD])
+            self.assertEqual(present(asset, CHILD), asset['name'] == 'both.jpg')
+
+    def test_named_individual_slot_does_not_accept_a_group_reference(self):
+        identifier = self.family()
+        job = self.workflow.store.get(identifier)
+        job['document']['children'][0].update(first_name='One', sibling_first_name='Two')
+        self.workflow.store.commit_resync(identifier, job['document'], job['config'], [])
+        self.workflow.check_references(identifier)
+        summary = self.workflow.reference_summary(self.workflow.store.get(identifier))
+        self.assertFalse(summary['can_match'])
+        self.assertEqual(summary['children'][0]['status'], 'problem')
+
     def test_unrelated_second_person_does_not_verify_sibling_calendar(self):
         asset = {'faces': [{'accepted': True, 'child_id': CHILD, 'person_id': 'sibling-one'},
                            {'accepted': True, 'child_id': OTHER, 'person_id': 'other-person'}]}

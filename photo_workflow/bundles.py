@@ -77,6 +77,8 @@ def read_bundle(archive):
         child_ids.add(row['id'])
         if type(row.get('with_sibling', False)) is not bool:
             raise ValueError('Invalid sibling setting.')
+        if any(not isinstance(row.get(key, ''), str) or len(row.get(key, '')) > 120 for key in ('first_name', 'sibling_first_name')):
+            raise ValueError('Invalid sibling names.')
         if (not isinstance(row.get('merged_child_ids', []), list)
                 or any(not isinstance(value, str) for value in row.get('merged_child_ids', []))):
             raise ValueError('Invalid merged child IDs.')
@@ -91,6 +93,8 @@ def read_bundle(archive):
                 raise ValueError('Merged child IDs must identify distinct previous records.')
             aliases.add(alias)
     for row in references:
+        if any(not isinstance(row.get(key, ''), str) or len(row.get(key, '')) > limit for key, limit in (('person_key', 80), ('person_name', 120))):
+            raise ValueError('Invalid reference person label.')
         if (not isinstance(row, dict) or not isinstance(row.get('id'), str) or row['id'] in ref_ids
                 or row.get('child_id') not in child_ids):
             raise ValueError('Invalid reference relationship.')

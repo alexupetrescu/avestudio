@@ -74,13 +74,14 @@ from schools.models import Child, ClassPhoto, SchoolClass
 class ChildOrderSerializer(serializers.ModelSerializer):
     """Child row on the teacher order form."""
     total_lei = serializers.FloatField(read_only=True)
+    full_name = serializers.CharField(read_only=True)
     package_ids = serializers.ListField(child=serializers.CharField(max_length=64), required=False)
     package_quantities = serializers.JSONField(required=False)
 
     class Meta:
         model = Child
         fields = ['id', 'first_name', 'last_name', 'package_a', 'package_b', 'package_c', 'package_d',
-                  'package_e', 'package_ids', 'package_quantities', 'with_sibling', 'notes', 'total_lei']
+                  'package_e', 'package_ids', 'package_quantities', 'with_sibling', 'sibling_first_name', 'full_name', 'notes', 'total_lei']
         read_only_fields = ['id']
 
     def validate(self, attrs):
@@ -125,7 +126,9 @@ class ChildOrderSerializer(serializers.ModelSerializer):
         from schools.models import fold_name
         school_class = self.context.get('school_class')
         if school_class:
-            key = fold_name(f"{last} {first}")
+            sibling = attrs.get('sibling_first_name', getattr(self.instance, 'sibling_first_name', '')).strip()
+            shared = attrs.get('with_sibling', getattr(self.instance, 'with_sibling', False))
+            key = fold_name(f"{last} {first}" + (f" & {sibling}" if shared and sibling else ''))
             clash = Child.objects.filter(school_class=school_class, match_key=key)
             if self.instance:
                 clash = clash.exclude(pk=self.instance.pk)
@@ -199,6 +202,7 @@ class ClassPhotoSerializer(serializers.ModelSerializer):
 
 
 class ChildAlbumSerializer(serializers.ModelSerializer):
+    first_name = serializers.CharField(source='given_names', read_only=True)
     photos = serializers.SerializerMethodField()
     sessions = serializers.SerializerMethodField()
     selected_session_id = serializers.UUIDField(source='id', read_only=True)

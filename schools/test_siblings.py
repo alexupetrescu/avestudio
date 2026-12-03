@@ -36,6 +36,73 @@ class SiblingWebsiteTests(TestCase):
         self.one = Child.objects.create(school_class=self.group, first_name='One', last_name='Family', package_a=True)
         self.two = Child.objects.create(school_class=self.group, first_name='Two', last_name='Family', package_a=True)
 
+    def test_separate_names_keep_one_order_album_and_label_exported_portraits(self):
+        self.one.with_sibling = True
+        self.one.sibling_first_name = 'Two'
+        self.one.save()
+        primary = FaceReference.objects.create(child=self.one, image=image())
+        sibling = FaceReference.objects.create(child=self.one, image=image(), person_key=f'{self.one.pk}:sibling')
+        data = ChildOrderSerializer(self.one).data
+        self.assertEqual(data['first_name'], 'One')
+        self.assertEqual(data['sibling_first_name'], 'Two')
+        self.assertEqual(data['full_name'], 'Family One & Two')
+        self.assertEqual(self.one.package_quantities, {'legacy:a': 1})
+        album_url = self.one.album_url
+        with build_export(SchoolClass.objects.filter(pk=self.group.pk)) as stream, zipfile.ZipFile(stream) as archive:
+            document = read_bundle(archive)
+        refs = {ref['id']: ref for ref in document['references']}
+        self.assertEqual(refs[f'{self.one.pk}-{primary.pk}']['person_key'], str(self.one.pk))
+        self.assertEqual(refs[f'{self.one.pk}-{sibling.pk}']['person_key'], f'{self.one.pk}:sibling')
+        self.assertEqual(refs[f'{self.one.pk}-{sibling.pk}']['person_name'], 'Two')
+        self.one.with_sibling = False
+        self.one.save()
+        self.assertEqual(self.one.album_url, album_url)
+        with build_export(SchoolClass.objects.filter(pk=self.group.pk)) as stream, zipfile.ZipFile(stream) as archive:
+            document = read_bundle(archive)
+        self.assertNotIn(f'{self.one.pk}-{sibling.pk}', {ref['id'] for ref in document['references']})
+
+    def test_only_explicit_merged_names_are_backfilled(self):
+        import importlib
+        from types import SimpleNamespace
+        from django.apps import apps
+        from django.db import connection
+        self.one.first_name = 'One & Two'
+        self.one.with_sibling = True
+        self.one.merged_child_ids = [str(self.two.profile_id)]
+        self.one.save()
+        expected_key = self.one.match_key
+        unconfirmed = Child.objects.create(school_class=self.group, last_name='Other', first_name='Ana & Maria', with_sibling=True)
+        migrate = importlib.import_module('schools.migrations.0013_separate_sibling_portraits').split_explicit_merges
+        migrate(apps, SimpleNamespace(connection=connection))
+        self.one.refresh_from_db(); unconfirmed.refresh_from_db()
+        self.assertEqual((self.one.first_name, self.one.sibling_first_name), ('One', 'Two'))
+        self.assertEqual(self.one.match_key, expected_key)
+        self.assertEqual(unconfirmed.first_name, 'Ana & Maria')
+        self.assertEqual(unconfirmed.sibling_first_name, '')
+
+    def test_disabling_shared_order_retains_sibling_portrait_identity(self):
+        from .forms import FaceReferenceForm
+        self.one.with_sibling = True
+        self.one.sibling_first_name = 'Two'
+        self.one.save()
+        portrait = FaceReference.objects.create(child=self.one, image=image(), person_key=f'{self.one.pk}:sibling')
+        self.one.with_sibling = False
+        self.one.save()
+        form = FaceReferenceForm({'person': 'sibling'}, instance=portrait, child=self.one)
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        portrait.refresh_from_db()
+        self.assertEqual(portrait.person_key, f'{self.one.pk}:sibling')
+
+    def test_named_website_portrait_slot_requires_one_face(self):
+        self.one.with_sibling, self.one.sibling_first_name = True, 'Two'
+        self.one.save()
+        FaceReference.objects.create(child=self.one, image=image())
+        faces = [face_engine.DetectedFace((0, 0, 40, 50), .99, vector()),
+                 face_engine.DetectedFace((50, 0, 90, 50), .99, vector(1))]
+        with patch.object(face_engine, 'available', return_value=True), patch.object(face_engine, 'embed_faces', return_value=faces):
+            self.assertEqual(embed_references(self.group), {})
+
     def test_flag_serializes_and_does_not_multiply_packages(self):
         serializer = ChildOrderSerializer(self.one, data={'with_sibling': True}, partial=True, context={'school_class': self.group})
         self.assertTrue(serializer.is_valid(), serializer.errors)

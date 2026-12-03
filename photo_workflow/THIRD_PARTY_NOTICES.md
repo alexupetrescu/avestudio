@@ -13,3 +13,10 @@ The unmodified licence files are downloaded, checksum-verified and retained in
 `/opt/ave-models/YuNet-LICENSE.txt` and `/opt/ave-models/SFace-LICENSE.txt` in the
 Docker image alongside the models. Model downloads happen during the build;
 face processing runs locally and uses no recognition API.
+
+## Interface fonts
+
+Inter and Playfair Display are bundled locally as Latin and Latin Extended
+WOFF2 subsets from Google Fonts. Both use the SIL Open Font License 1.1;
+the original notices are in `static/fonts/inter-OFL.txt` and
+`static/fonts/playfairdisplay-OFL.txt`. No external font requests are made.

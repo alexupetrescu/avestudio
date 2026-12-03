@@ -229,6 +229,10 @@ through the existing import/sync flow.
 
 A shared enrollment needs a clear reference with both siblings, or explicitly
 labelled individual references retained by a staff-approved record merge.
+CRM and admin also support a separate **Prenume frate/soră** and a separate
+portrait upload for each named child. Both portraits are exported with stable
+person labels into the same family record. Photo Desk displays the two names
+beside their reference images and keeps one shared order and album.
 Photos of either sibling and of both are assigned to that same family record.
 Calendar suggestions require evidence of both enrolled siblings; an unrelated
 second person or two occurrences of the same identity do not qualify. If the

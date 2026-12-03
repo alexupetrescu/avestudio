@@ -1,4 +1,9 @@
 .crm { --crm-ink: var(--ave-ink); --crm-accent: var(--ave-black); --crm-muted: var(--ave-muted); --crm-line: var(--ave-line); width: 100%; min-height: calc(100dvh - var(--team-bar-height, 0px)); background: var(--ave-page); color: var(--crm-ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.6; }
+.crm-sibling-fields { margin: .75rem 0 1.25rem; padding: 1rem; border: 1px solid var(--ave-line); border-radius: var(--ave-radius-control); background: var(--ave-gold-wash); }
+.crm-sibling-fields[hidden] { display: none; }
+.crm-sibling-edit-link { display: inline-block; margin: .25rem 0 1rem; color: var(--ave-gold-text); text-decoration: underline; text-underline-offset: 3px; }
+.crm-reference-person h3 { margin: .8rem 0; }
+.crm-reference-person + .crm-reference-person { border-top: 1px solid var(--ave-line); margin-top: 1.5rem; padding-top: .75rem; }
 .crm *, .crm *::before, .crm *::after { box-sizing: border-box; }
 .crm h1, .crm h2, .crm h3, .crm p { margin: 0; }
 .crm h1 { font-family: var(--font-heading); font-size: clamp(2rem, 4vw, 3rem); font-weight: 500; line-height: 1.18; overflow-wrap: anywhere; }

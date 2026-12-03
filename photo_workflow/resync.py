@@ -13,7 +13,7 @@ from .store import now
 
 def reference_content(document, child_id):
     # SFace uses image bytes, not the website's FaceNet embeddings or ZIP paths.
-    return sorted(r.get('sha256') or sha256(canonical(r.get('embedding')))
+    return sorted(sha256(canonical({'content': r.get('sha256') or sha256(canonical(r.get('embedding'))), 'person': r.get('person_key', '')}))
                   for r in document['references'] if r['child_id'] == child_id)
 
 
@@ -74,6 +74,8 @@ def prepare(job, assets, incoming):
             if before.get('with_sibling', False) != after.get('with_sibling', False):
                 fields.append('Cu frate/soră: ' + ('yes' if after.get('with_sibling') else 'no'))
                 sibling_changes.add(identifier)
+            if before.get('sibling_first_name', '') != after.get('sibling_first_name', ''):
+                fields.append('Sibling name: ' + (after.get('sibling_first_name') or 'not supplied'))
             if any(before.get(k) != after.get(k) for k in ('profile_id', 'class_id')):
                 fields.append('Identity or classroom changed; assignments need review')
                 identity_changed.add(identifier)

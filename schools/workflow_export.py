@@ -16,6 +16,7 @@ from django.http import FileResponse
 from photo_workflow.bundles import FORMAT, MODEL, canonical, sha256, valid_vector
 from .models import FaceReference
 from .offers import catalog_data, child_package_quantities
+from .siblings import reference_person, reference_key
 
 
 def can_export(user):
@@ -55,6 +56,7 @@ def build_export(classes):
                         'id': str(child.pk), 'profile_id': str(child.profile_id) if child.profile_id else None,
                         'class_id': str(school_class.pk), 'name': child.full_name,
                         'with_sibling': child.with_sibling, 'merged_child_ids': child.merged_child_ids,
+                        'first_name': child.first_name, 'sibling_first_name': child.sibling_first_name,
                         'orders': [
                             {'offer_id': key, 'code': by_offer[key]['code'], 'quantity': quantity}
                             for key, quantity in quantities.items() if key in by_offer
@@ -64,8 +66,12 @@ def build_export(classes):
                     for reference in references:
                         if reference.child_id != child.pk and not (child.profile_id and reference.child.profile_id == child.profile_id):
                             continue
+                        person = reference_person(child, reference)
+                        if person == 'sibling' and not child.with_sibling:
+                            continue
                         record = {'id': f'{child.pk}-{reference.pk}', 'child_id': str(child.pk),
-                                  'person_key': reference.person_key,
+                                  'person_key': reference_key(child, person) if child.with_sibling and child.sibling_first_name else reference.person_key,
+                                  'person_name': child.sibling_first_name if person == 'sibling' else child.first_name,
                                   'embedding': reference.embedding if reference.embedding_model.startswith(MODEL + ':') and valid_vector(reference.embedding) else None,
                                   'image': None, 'sha256': None}
                         if reference.image:

@@ -7,8 +7,9 @@ import { useCrmPendingWork } from './CrmProvider';
 type Upload = { key: string; file: File; state: 'waiting' | 'uploading' | 'done' | 'error'; error?: string };
 export type PhotoPickerHandle = { chooseFile: () => void; openCamera: () => void };
 
-export default function PhotoUploader({ path, reference = false, onUploaded, onPendingChange, pickerRef }: {
+export default function PhotoUploader({ path, reference = false, referencePerson = 'primary', onUploaded, onPendingChange, pickerRef }: {
   path: string; reference?: boolean; onUploaded: () => void; onPendingChange?: (pending: boolean) => void; pickerRef?: Ref<PhotoPickerHandle>;
+  referencePerson?: 'primary' | 'sibling';
 }) {
   const [files, setFiles] = useState<Upload[]>([]);
   const [busy, setBusy] = useState(false);
@@ -54,6 +55,7 @@ export default function PhotoUploader({ path, reference = false, onUploaded, onP
       if (paused.current) break;
       setFiles(current => current.map(file => file.key === item.key ? { ...file, state: 'uploading', error: undefined } : file));
       const body = new FormData(); body.set('key', item.key); body.set('image', item.file);
+      if (reference) body.set('person', referencePerson);
       try {
         await crmApi(path, { method: 'POST', body });
         saved = true;

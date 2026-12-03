@@ -13,7 +13,10 @@ export type CrmChild = ChildOrder & {
   created_at: string | null;
   entry_index: number;
   photo_count: number; reference_url: string | null;
+  sibling_reference_url?: string | null;
 };
+
+export const crmChildName = (child: CrmChild) => child.full_name || `${child.last_name} ${child.first_name}`;
 export type CrmPhotos = {
   photos: { id: number; filename: string; url: string }[];
   page: number; pages: number; count: number;

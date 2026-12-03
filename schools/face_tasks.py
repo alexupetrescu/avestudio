@@ -19,6 +19,7 @@ from PIL import Image, ImageOps
 
 from . import face_engine
 from .models import Child, ClassPhoto, FaceJob, FaceReference, PhotoMatch, SchoolClass, fold_name
+from .siblings import reference_person
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ def embed_references(school_class: SchoolClass, log=None) -> dict:
     references: dict = {}
     if not face_engine.available():
         return references
-    roster = list(school_class.children.only('id', 'profile_id', 'with_sibling'))
+    roster = list(school_class.children.only('id', 'profile_id', 'with_sibling', 'merged_child_ids', 'sibling_first_name'))
     by_id = {child.id: child for child in roster}
     by_profile = {child.profile_id: child.id for child in roster if child.profile_id}
     refs = FaceReference.objects.filter(
@@ -52,11 +53,14 @@ def embed_references(school_class: SchoolClass, log=None) -> dict:
         child = by_id.get(target_id)
         if child is None:
             continue
-        tag = face_engine.FACE_CACHE_TAG + (':siblings' if child.with_sibling else ':single')
+        if not child.with_sibling and reference_person(child, ref) == 'sibling':
+            continue
+        group_reference = child.with_sibling and not child.sibling_first_name
+        tag = face_engine.FACE_CACHE_TAG + (':siblings' if group_reference else ':single')
         vectors = [ref.embedding, *ref.additional_embeddings]
         if ref.embedding_model != tag or not all(face_engine.valid_embedding(vector) for vector in vectors):
             try:
-                vectors = face_engine.reference_embeddings(_open_image(ref.image), allow_group=child.with_sibling)
+                vectors = face_engine.reference_embeddings(_open_image(ref.image), allow_group=group_reference)
             except Exception as exc:
                 logger.exception("Reference %s failed", ref.pk)
                 if log:

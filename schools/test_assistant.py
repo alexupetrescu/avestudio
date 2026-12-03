@@ -300,6 +300,37 @@ class AssistantCrmTests(TestCase):
         self.grant.delete()
         self.assertEqual(self.client.get(preview_url).status_code, 404)
 
+    def test_sibling_portraits_have_separate_slots_and_retry_keys_cannot_switch_person(self):
+        self.client.force_login(self.assistant)
+        response = self.client.patch(self.url('child'), {'with_sibling': True, 'sibling_first_name': 'Maria'}, content_type='application/json')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['child']['full_name'], 'Popescu Ana & Maria')
+        self.assertEqual(self.upload(name='reference').status_code, 201)
+        key = '8155918c-d860-4131-89b1-45eeb86239b9'
+        def upload_sibling():
+            return self.client.post(self.url('reference'), {'key': key, 'person': 'sibling', 'image': photo_file('sibling.jpg')})
+        self.assertEqual(upload_sibling().status_code, 201)
+        self.assertTrue(upload_sibling().json()['duplicate'])
+        bad_retry = self.client.post(self.url('reference'), {'key': key, 'person': 'primary', 'image': photo_file('sibling.jpg')})
+        self.assertEqual(bad_retry.status_code, 409)
+        data = self.client.get(self.url('child')).json()['child']
+        self.assertNotEqual(data['reference_url'], data['sibling_reference_url'])
+        for field in ('reference_url', 'sibling_reference_url'):
+            response = self.client.get(data[field])
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(b''.join(response.streaming_content))
+        self.assertEqual(FaceReference.objects.filter(child=self.child).count(), 2)
+        self.assertFalse(ClassPhoto.objects.exists())
+        self.grant.delete()
+        self.assertEqual(self.client.get(data['sibling_reference_url']).status_code, 404)
+
+    def test_sibling_upload_needs_an_enabled_named_sibling(self):
+        self.client.force_login(self.assistant)
+        response = self.client.post(self.url('reference'), {'key': '8155918c-d860-4131-89b1-45eeb86239b9', 'person': 'sibling', 'image': photo_file()})
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(FaceReference.objects.exists())
+        self.assertFalse(AssistantUploadReceipt.objects.exists())
+
     def test_invalid_image_or_missing_key_does_not_create_receipt(self):
         self.client.force_login(self.assistant)
         response = self.client.post(self.url('photos'), {

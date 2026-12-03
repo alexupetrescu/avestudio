@@ -9,7 +9,7 @@ import QuickPhotoUpload from '@/components/crm/QuickPhotoUpload';
 import { type PhotoPickerHandle } from '@/components/crm/PhotoUploader';
 import CrmSortSelect, { useCrmSort } from '@/components/crm/CrmSortSelect';
 import useCrmOrders from '@/components/crm/useCrmOrders';
-import { childPath, classPath, crmApi, errorText, type CrmChild, type CrmClass } from '@/lib/crm-api';
+import { childPath, classPath, crmApi, crmChildName, errorText, type CrmChild, type CrmClass } from '@/lib/crm-api';
 import { formatMoney, hasBasePackage, packageQuantity } from '@/lib/crm-packages';
 import { addedAtLabel, compareCrmItems, matchesCrmSearch } from '@/lib/crm-list';
 
@@ -50,12 +50,12 @@ export default function CrmClassPage({ params }: { params: Promise<{ id: string 
     try {
       const result = await crmApi<{ child: CrmChild }>(childPath(id, childId));
       setData(current => current ? { ...current, children: current.children.map(item => item.id === childId
-        ? { ...item, reference_url: result.child.reference_url, photo_count: result.child.photo_count } : item) } : null);
+        ? { ...item, reference_url: result.child.reference_url, sibling_reference_url: result.child.sibling_reference_url, photo_count: result.child.photo_count } : item) } : null);
       setOrderError(''); setNotice('Fotografia a fost salvată.');
     } catch (error) { setOrderError(errorText(error)); }
   }
 
-  const children = (data?.children || []).filter(child => matchesCrmSearch(`${child.last_name} ${child.first_name}`, search))
+  const children = (data?.children || []).filter(child => matchesCrmSearch(crmChildName(child), search))
     .sort((a, b) => compareCrmItems({ ...a, name: `${a.last_name} ${a.first_name}` }, { ...b, name: `${b.last_name} ${b.first_name}` }, sort));
   const total = (data?.children.reduce((sum, child) => sum + Math.round(child.total_lei * 100), 0) || 0) / 100;
 
@@ -90,7 +90,7 @@ export default function CrmClassPage({ params }: { params: Promise<{ id: string 
           <div className="crm-roster-heading">
             <Link href={`/crm/classes/${id}/children/${child.id}`} className="crm-child-link" onClick={event => { if (uploadPending) { event.preventDefault(); setOrderError('Finalizează încărcarea sau elimină selecția înainte de a deschide altă pagină.'); } }}>
               <div className="crm-avatar">{child.reference_url ? <img src={child.reference_url} alt="" loading="lazy" /> : <span>{child.first_name[0]}{child.last_name[0]}</span>}</div>
-              <div className="crm-child-name"><h3>{child.last_name} {child.first_name}</h3><p>{child.photo_count} {child.photo_count === 1 ? 'fotografie' : 'fotografii'} · {child.reference_url ? 'Portret adăugat' : 'Fără portret'}</p>
+              <div className="crm-child-name"><h3>{crmChildName(child)}</h3><p>{child.photo_count} {child.photo_count === 1 ? 'fotografie' : 'fotografii'} · {child.with_sibling && child.sibling_first_name ? `${Number(!!child.reference_url) + Number(!!child.sibling_reference_url)}/2 portrete` : child.reference_url ? 'Portret adăugat' : 'Fără portret'}</p>
                 {!hasBasePackage(child, offers) && <span className="crm-missing-package">Alege un pachet de bază</span>}</div>
             </Link>
             <div className="crm-roster-actions">
@@ -104,6 +104,7 @@ export default function CrmClassPage({ params }: { params: Promise<{ id: string 
           <section id={`packages-${child.id}`} className="crm-roster-editor" hidden={editingChild !== child.id} aria-label={`Pachete pentru ${child.last_name} ${child.first_name}`}>
             <div className="crm-roster-editor-heading"><h3>Modifică pachetele</h3><button type="button" className="crm-text-button" onClick={() => setEditingChild(null)}>Închide</button></div>
             <p className="crm-help">Comanda existentă este deja selectată. Modificările se salvează automat.</p>
+            <Link className="crm-sibling-edit-link" href={`/crm/classes/${id}/children/${child.id}`}>{child.with_sibling ? 'Editează numele și portretele copiilor' : 'Adaugă frate/soră și portret separat'} →</Link>
             <fieldset className="crm-roster-package-list"><legend className="crm-sr-only">Pachetele copilului</legend>{offers.map(item => <div className={`crm-roster-package${child.package_ids.includes(item.id) ? ' is-selected' : ''}`} key={item.id}><label><span><strong>{item.code}</strong> {item.name}<small>{formatMoney(item.price)} lei / buc.</small></span>
             <input type={item.kind === 'base' ? 'radio' : 'checkbox'} name={item.kind === 'base' ? `base-${child.id}` : undefined} className="crm-order-check" checked={child.package_ids.includes(item.id)} disabled={(!item.available && !child.package_ids.includes(item.id)) || (item.kind === 'extra' && !hasBasePackage(child, offers))} onChange={() => orders.toggle(child, item.id)} aria-label={`${item.code} ${item.name} pentru ${child.last_name} ${child.first_name}`} /></label>
             <PackageQuantity quantity={packageQuantity(child, item.id)} label={`Cantitate ${item.code} pentru ${child.last_name} ${child.first_name}`} max={item.available ? 99 : packageQuantity(child, item.id)} onChange={quantity => orders.setQuantity(child, item.id, quantity)} /></div>)}</fieldset>
