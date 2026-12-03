@@ -90,3 +90,4 @@ frontend/public/360s/*.png
 /photo_workflow/input/
 /photo_workflow/.models/
 /photo_workflow/.preview/
+/photo_workflow/.host/

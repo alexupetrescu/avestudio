@@ -80,7 +80,7 @@ class ChildOrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = Child
         fields = ['id', 'first_name', 'last_name', 'package_a', 'package_b', 'package_c', 'package_d',
-                  'package_e', 'package_ids', 'package_quantities', 'notes', 'total_lei']
+                  'package_e', 'package_ids', 'package_quantities', 'with_sibling', 'notes', 'total_lei']
         read_only_fields = ['id']
 
     def validate(self, attrs):

@@ -313,6 +313,9 @@ class Child(models.Model):
     package_d = models.BooleanField('D · Magnet', default=False)
     package_e = models.BooleanField('E · Puzzle', default=False)
     legacy_package_quantities = models.JSONField(default=dict, editable=False)
+    with_sibling = models.BooleanField('Cu frate/soră', default=False,
+        help_text='Un singur pachet pentru frați: toate fotografiile în albumul comun; calendarul preferă o fotografie cu ambii copii.')
+    merged_child_ids = models.JSONField(default=list, blank=True, editable=False)
     notes = models.CharField(max_length=255, blank=True)
     pin = models.CharField(max_length=4, default=generate_pin, help_text='PIN for the child album')
     qr_code = models.ImageField(upload_to='schools/qr/', blank=True, null=True)
@@ -519,6 +522,9 @@ class FaceReference(models.Model):
     child = models.ForeignKey(Child, related_name='face_references', on_delete=models.CASCADE)
     image = models.ImageField(upload_to=upload_ref, storage=school_media_storage, max_length=500)
     embedding = models.JSONField(null=True, blank=True, editable=False)
+    embedding_model = models.CharField(max_length=180, blank=True, default='', editable=False)
+    additional_embeddings = models.JSONField(default=list, blank=True, editable=False)
+    person_key = models.CharField(max_length=80, blank=True, default='', editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

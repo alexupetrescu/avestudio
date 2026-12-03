@@ -209,11 +209,13 @@ def check_faces(delivery):
             continue
         with item.image.open('rb') as source, Image.open(source) as original:
             image = ImageOps.exif_transpose(original).convert('RGB')
-        image.thumbnail((1600, 1600))
         detected = face_engine.embed_faces(image)
         matched = set()
         unknown = 0
         for face in detected:
+            if not getattr(face, 'usable', True):
+                unknown += 1
+                continue
             result = face_engine.match(face.embedding, references[item.school_class_id])
             if result:
                 matched.add(str(result.child_id))

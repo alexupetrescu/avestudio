@@ -8,9 +8,10 @@ from pathlib import PurePosixPath
 import re
 import stat
 import zipfile
+from .opencv_engine import MODEL
 
 FORMAT = 'avestudio-face-job-v1'
-MODEL = 'facenet-inception-resnet-v1-vggface2-512-v1'
+LEGACY_MODEL = 'facenet-inception-resnet-v1-vggface2-512-v1'
 RETURN_FORMAT = 'avestudio-album-return-v1'
 MAX_MANIFEST = 16 * 1024 * 1024
 MAX_MEMBER = 64 * 1024 * 1024
@@ -25,8 +26,8 @@ def sha256(content):
     return hashlib.sha256(content).hexdigest()
 
 
-def valid_vector(value):
-    return (isinstance(value, list) and len(value) == 512
+def valid_vector(value, model=MODEL):
+    return (isinstance(value, list) and len(value) == (512 if model == LEGACY_MODEL else 128)
             and all(type(x) in (int, float) and math.isfinite(x) for x in value)
             and 0.8 < sum(x * x for x in value) ** 0.5 < 1.2)
 
@@ -58,7 +59,7 @@ def read_bundle(archive):
     if 'manifest.json' not in members or members['manifest.json'].file_size > MAX_MANIFEST:
         raise ValueError('A website export must contain manifest.json.')
     document = json.loads(archive.read('manifest.json'))
-    if document.get('format') != FORMAT or document.get('model') != MODEL:
+    if document.get('format') != FORMAT or document.get('model') not in (MODEL, LEGACY_MODEL):
         raise ValueError('This export format or face model is not supported.')
     classes, children, references = (document.get(key) for key in ('classes', 'children', 'references'))
     if not all(isinstance(v, list) for v in (classes, children, references)):
@@ -74,10 +75,21 @@ def read_bundle(archive):
                 or not isinstance(row.get('orders'), list)):
             raise ValueError('Invalid child or classroom relationship.')
         child_ids.add(row['id'])
+        if type(row.get('with_sibling', False)) is not bool:
+            raise ValueError('Invalid sibling setting.')
+        if (not isinstance(row.get('merged_child_ids', []), list)
+                or any(not isinstance(value, str) for value in row.get('merged_child_ids', []))):
+            raise ValueError('Invalid merged child IDs.')
         for order in row['orders']:
             if (not isinstance(order, dict) or not isinstance(order.get('code'), str)
                     or type(order.get('quantity')) is not int or not 1 <= order['quantity'] <= 99):
                 raise ValueError('Invalid package quantity.')
+    aliases = set()
+    for row in children:
+        for alias in row.get('merged_child_ids', []):
+            if not alias or alias in child_ids or alias in aliases or len(alias) > 80:
+                raise ValueError('Merged child IDs must identify distinct previous records.')
+            aliases.add(alias)
     for row in references:
         if (not isinstance(row, dict) or not isinstance(row.get('id'), str) or row['id'] in ref_ids
                 or row.get('child_id') not in child_ids):
@@ -90,7 +102,7 @@ def read_bundle(archive):
                 raise ValueError('A reference image is missing from the ZIP.')
             if sha256(archive.read(path)) != row.get('sha256'):
                 raise ValueError('Reference image checksum failed.')
-        if row.get('embedding') is not None and not valid_vector(row['embedding']):
+        if row.get('embedding') is not None and not valid_vector(row['embedding'], document['model']):
             raise ValueError('Invalid face vector in website export.')
         if not path and row.get('embedding') is None:
             raise ValueError('Reference has neither an image nor a face vector.')

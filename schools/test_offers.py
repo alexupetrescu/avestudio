@@ -174,6 +174,10 @@ class SessionOfferMigrationTests(TransactionTestCase):
             created = child.created_at
             executor = MigrationExecutor(connection)
             executor.migrate([target])
+            # Runtime models include later additive fields; finish those before
+            # checking the current price/property interface.
+            executor = MigrationExecutor(connection)
+            executor.migrate(restore)
             from .models import Child as CurrentChild
             current = CurrentChild.objects.get(pk=child.pk)
             self.assertEqual(set(current.package_choices.values_list('code', flat=True)), {'A', 'D'})

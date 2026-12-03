@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, use, useEffect, useRef, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import ChildForm from '@/components/crm/ChildForm';
 import PackageQuantity from '@/components/PackageQuantity';
@@ -21,6 +21,7 @@ export default function CrmClassPage({ params }: { params: Promise<{ id: string 
   const [search, setSearch] = useState('');
   const [sort, setSort] = useCrmSort('crm-roster-sort', 'oldest');
   const [adding, setAdding] = useState(false);
+  const [editingChild, setEditingChild] = useState<string | null>(null);
   const [newChildVersion, setNewChildVersion] = useState(0);
   const [notice, setNotice] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -81,29 +82,35 @@ export default function CrmClassPage({ params }: { params: Promise<{ id: string 
       {orderError && <p className="crm-error crm-roster-error" role="alert">{orderError}</p>}
       <div className="crm-toolbar"><h2>Lista clasei <span className="crm-count">{search ? `${children.length} din ${data.children.length}` : data.children.length} copii</span></h2><div className="crm-list-controls">
         <label className="crm-search"><span className="crm-sr-only">Caută un copil</span><input type="search" placeholder="Caută după nume…" value={search} disabled={uploadPending} onChange={event => setSearch(event.target.value)} /></label>
-        <CrmSortSelect sort={sort} onChange={setSort} label="Sortează copiii" />
+        <CrmSortSelect compact sort={sort} onChange={setSort} label="Sortează copiii" />
       </div></div>
 
       {children.length === 0 ? <div className="crm-empty"><h2>{search ? 'Niciun rezultat' : 'Începe cu primul copil'}</h2><p>{search ? 'Încearcă un alt nume.' : 'Adaugă numele copilului, pachetul dorit și portretul.'}</p></div>
-        : <div className="crm-roster"><table className="crm-order-table" aria-label="Copii, pachete și fotografii"><thead><tr><th scope="col">#</th><th scope="col">Copil</th>
-          {offers.map(item => <th scope="col" key={item.id}><span>{item.code}</span><small>{item.name}</small></th>)}<th scope="col">Total</th><th scope="col">Fotografie</th>
-        </tr></thead><tbody>{children.map((child, index) => <Fragment key={child.id}>
-          <tr className="crm-child-row crm-order-row"><td className="crm-row-number">{index + 1}</td><td className="crm-order-child">
+        : <div className="crm-compact-roster" aria-label="Copii, pachete și fotografii">{children.map(child => <article key={child.id} className={`crm-roster-item${editingChild === child.id ? ' is-expanded' : ''}`}>
+          <div className="crm-roster-heading">
             <Link href={`/crm/classes/${id}/children/${child.id}`} className="crm-child-link" onClick={event => { if (uploadPending) { event.preventDefault(); setOrderError('Finalizează încărcarea sau elimină selecția înainte de a deschide altă pagină.'); } }}>
               <div className="crm-avatar">{child.reference_url ? <img src={child.reference_url} alt="" loading="lazy" /> : <span>{child.first_name[0]}{child.last_name[0]}</span>}</div>
               <div className="crm-child-name"><h3>{child.last_name} {child.first_name}</h3><p>{child.photo_count} {child.photo_count === 1 ? 'fotografie' : 'fotografii'} · {child.reference_url ? 'Portret adăugat' : 'Fără portret'}</p>
-                <p className="crm-entry-meta">Adăugare #{child.entry_index} · <time dateTime={child.created_at || undefined}>{addedAtLabel(child.created_at)}</time></p>
                 {!hasBasePackage(child, offers) && <span className="crm-missing-package">Alege un pachet de bază</span>}</div>
             </Link>
+            <div className="crm-roster-actions">
+              <button type="button" className="crm-button crm-roster-icon" disabled={uploadPending} aria-label={`Adaugă foto pentru ${child.last_name} ${child.first_name}`} title="Adaugă foto" onClick={() => openPhoto(child.id)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 6-6 4 4 3-3 5 5"/></svg></button>
+              <button type="button" className="crm-button crm-roster-icon" disabled={uploadPending} aria-label={`Deschide camera pentru ${child.last_name} ${child.first_name}`} title="Deschide camera" onClick={() => openPhoto(child.id, true)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M8 5l1.5-2h5L16 5h4v15H4V5z"/><circle cx="12" cy="12" r="4"/></svg></button>
+              <button type="button" className="crm-button crm-roster-icon crm-roster-expand" aria-label={`Modifică pachetele pentru ${child.last_name} ${child.first_name}`} title="Modifică pachetele" aria-expanded={editingChild === child.id} aria-controls={`packages-${child.id}`} onClick={() => setEditingChild(editingChild === child.id ? null : child.id)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            </div>
+          </div>
+          <div className="crm-roster-order"><span>{offers.filter(item => packageQuantity(child, item.id) > 0).map(item => `${item.code} ×${packageQuantity(child, item.id)}`).join(' · ') || 'Niciun pachet selectat'}</span><strong>{formatMoney(child.total_lei)} lei</strong><span className="crm-roster-save" role="status">{orders.saving[child.id] ? 'Se salvează…' : orders.errors[child.id] ? 'Nesalvat' : ''}</span></div>
             {orders.errors[child.id] && <div className="crm-order-error" role="alert"><p>{orders.errors[child.id]}</p><button type="button" className="crm-button crm-small" onClick={() => orders.retry(child.id)}>Reîncearcă salvarea</button></div>}
-          </td>{offers.map(item => <td className="crm-package-cell" key={item.id}><label className="crm-package-toggle"><span className="crm-mobile-label">{item.code}<small>{item.name}</small></span>
+          <section id={`packages-${child.id}`} className="crm-roster-editor" hidden={editingChild !== child.id} aria-label={`Pachete pentru ${child.last_name} ${child.first_name}`}>
+            <div className="crm-roster-editor-heading"><h3>Modifică pachetele</h3><button type="button" className="crm-text-button" onClick={() => setEditingChild(null)}>Închide</button></div>
+            <p className="crm-help">Comanda existentă este deja selectată. Modificările se salvează automat.</p>
+            <fieldset className="crm-roster-package-list"><legend className="crm-sr-only">Pachetele copilului</legend>{offers.map(item => <div className={`crm-roster-package${child.package_ids.includes(item.id) ? ' is-selected' : ''}`} key={item.id}><label><span><strong>{item.code}</strong> {item.name}<small>{formatMoney(item.price)} lei / buc.</small></span>
             <input type={item.kind === 'base' ? 'radio' : 'checkbox'} name={item.kind === 'base' ? `base-${child.id}` : undefined} className="crm-order-check" checked={child.package_ids.includes(item.id)} disabled={(!item.available && !child.package_ids.includes(item.id)) || (item.kind === 'extra' && !hasBasePackage(child, offers))} onChange={() => orders.toggle(child, item.id)} aria-label={`${item.code} ${item.name} pentru ${child.last_name} ${child.first_name}`} /></label>
-            <PackageQuantity quantity={packageQuantity(child, item.id)} label={`Cantitate ${item.code} pentru ${child.last_name} ${child.first_name}`} max={item.available ? 99 : packageQuantity(child, item.id)} onChange={quantity => orders.setQuantity(child, item.id, quantity)} /></td>)}
-          <td className="crm-child-total"><span className="crm-mobile-label">Total</span><strong>{formatMoney(child.total_lei)} lei</strong><span className="crm-saving" role="status">{orders.saving[child.id] ? 'Se salvează…' : orders.errors[child.id] ? 'Nesalvat' : 'Salvat'}</span></td>
-          <td className="crm-photo-action"><div className="crm-photo-buttons"><button type="button" className="crm-button crm-small" disabled={uploadPending} aria-expanded={quickChild === child.id} aria-controls={quickChild === child.id ? `quick-photo-${child.id}` : undefined} onClick={() => openPhoto(child.id)}>Adaugă foto</button>
-            <button type="button" className="crm-button crm-small crm-camera-button" disabled={uploadPending} aria-label={`Deschide camera pentru ${child.last_name} ${child.first_name}`} title="Deschide camera" onClick={() => openPhoto(child.id, true)}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M8 5l1.5-2h5L16 5h4v15H4V5z"/><circle cx="12" cy="12" r="4"/></svg></button></div></td></tr>
-          {quickChild === child.id && <tr className="crm-quick-photo-row"><td colSpan={offers.length + 4}><QuickPhotoUpload classId={id} child={child} pickerRef={photoPicker} onPendingChange={setUploadPending} onClose={() => setQuickChild(null)} onUploaded={() => { void refreshPhoto(child.id); }} /></td></tr>}
-        </Fragment>)}</tbody><tfoot><tr><th scope="row" colSpan={2}>{data.children.length} copii</th>{offers.map(item => <td key={item.id}><span className="crm-mobile-label">{item.code}</span>{data.children.reduce((sum, child) => sum + packageQuantity(child, item.id), 0)}</td>)}<td className="crm-class-total"><span className="crm-mobile-label">Total clasă</span>{formatMoney(total)} lei</td><td className="crm-summary-spacer" /></tr></tfoot></table></div>}
+            <PackageQuantity quantity={packageQuantity(child, item.id)} label={`Cantitate ${item.code} pentru ${child.last_name} ${child.first_name}`} max={item.available ? 99 : packageQuantity(child, item.id)} onChange={quantity => orders.setQuantity(child, item.id, quantity)} /></div>)}</fieldset>
+            <p className="crm-entry-meta">Adăugare #{child.entry_index} · <time dateTime={child.created_at || undefined}>{addedAtLabel(child.created_at)}</time></p>
+          </section>
+          {quickChild === child.id && <QuickPhotoUpload classId={id} child={child} pickerRef={photoPicker} onPendingChange={setUploadPending} onClose={() => setQuickChild(null)} onUploaded={() => { void refreshPhoto(child.id); }} />}
+        </article>)}<details className="crm-roster-totals"><summary><span>{data.children.length} copii · Total clasă</span><strong>{formatMoney(total)} lei</strong></summary><div>{offers.map(item => <span key={item.id}>{item.code} ×{data.children.reduce((sum, child) => sum + packageQuantity(child, item.id), 0)}</span>)}</div></details></div>}
     </>}
   </>;
 }

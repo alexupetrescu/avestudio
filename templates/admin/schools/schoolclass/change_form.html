@@ -1,6 +1,10 @@
 {% extends "admin/change_form.html" %}
 {% load i18n admin_urls %}
 
+{% block object-tools %}
+{% if change and not is_popup %}<details class="ave-class-tools"><summary>Instrumente clasei <span>Fotografii, exporturi și istoric</span></summary>{{ block.super }}</details>{% else %}{{ block.super }}{% endif %}
+{% endblock %}
+
 {% block object-tools-items %}
 {% if original.pk %}
 {% if can_copy_roster %}<li><a href="{% url 'admin:schools_schoolclass_new_session' original.pk %}">{% translate 'New session / Copy roster' %}</a></li>{% endif %}

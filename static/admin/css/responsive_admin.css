@@ -1,0 +1,148 @@
+/* Shared admin layout and compact package controls. Loaded after Django CSS. */
+html { -webkit-text-size-adjust: 100%; }
+#container, .main, #content, #content-main, .colM { min-width: 0; }
+#content { box-sizing: border-box; }
+#content h1 { overflow-wrap: anywhere; }
+.object-tools { display: flex; flex-wrap: wrap; gap: .5rem; height: auto; margin-bottom: 1rem; }
+.object-tools li { float: none; height: auto; padding: 0; }
+.object-tools a { display: flex; align-items: center; justify-content: center; padding: .55rem 1rem; white-space: normal; }
+#changelist .results, .inline-group .tabular .wrapper { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+#result_list th, #result_list td { overflow-wrap: anywhere; }
+.package-quantities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; max-width: 480px; min-width: 420px; }
+.package-quantity-option { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: .45rem; align-items: center; padding: .5rem; background: var(--body-bg); border: 1px solid var(--hairline-color); border-radius: 9px; }
+.package-quantity-option label, .aligned .package-quantity-option label { display: flex; align-items: flex-start; float: none; width: auto; min-width: 0; gap: .45rem; padding: 0; margin: 0; font-size: .8125rem; line-height: 1.35; }
+.package-quantity-option label>span { min-width: 0; overflow-wrap: anywhere; }
+.package-quantity-option .package-code { color: var(--body-loud-color); }
+.package-quantity-option small { display: block; margin-top: .15rem; color: var(--body-quiet-color); font-size: .75rem; }
+.package-quantities .package-quantity-option input { width: 52px; min-width: 0; min-height: 40px; margin: 0; padding: .35rem; text-align: center; }
+.package-quantity-option:focus-within { border-color: var(--ave-gold); }
+.package-quantity-help { grid-column: 1 / -1; color: var(--body-quiet-color); line-height: 1.5; }
+.tabular td.field-package_selection { width: 380px; }
+.tabular td.field-last_name input, .tabular td.field-first_name input { width: 100%; min-width: 110px; max-width: 190px; }
+.tabular td.field-added_at { font-size: .8125rem; min-width: 110px; }
+.tabular td.field-reference_photo p { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.tabular td.field-reference_photo a, .tabular td.field-album_link a { display: inline-flex; align-items: center; min-height: 40px; }
+.inline-group .tabular td { vertical-align: top; }
+.inline-group .tabular td p { margin-top: 0; }
+.submit-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.submit-row input, .submit-row a { margin: 0; }
+@media (max-width: 1024px) {
+  #content { padding: 20px; }
+  #header { padding: 1rem 20px; gap: .5rem; }
+  #user-tools { letter-spacing: .03em; }
+  .object-tools { margin-top: 0; margin-left: 0; float: none; }
+  #changelist .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  #changelist .actions label { display: flex; align-items: center; gap: .5rem; min-width: 0; max-width: 100%; }
+  #changelist .actions select { max-width: 100%; min-height: 44px; }
+}
+@media (max-width: 767px) {
+  #header, #content, div.breadcrumbs { padding-left: 14px; padding-right: 14px; }
+  #header { align-items: stretch; }
+  #user-tools { line-height: 2; text-align: left; overflow-wrap: anywhere; }
+  #user-tools a, #logout-form button { min-height: 36px; display: inline-flex; align-items: center; }
+  #content h1 { font-size: 1.75rem; margin-bottom: 1rem; }
+  .object-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .object-tools a { height: 100%; box-sizing: border-box; font-size: .75rem; letter-spacing: 0; }
+  #toolbar form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  #changelist #toolbar form>div { display: flex; flex: 1 1 100%; align-items: center; gap: .5rem; width: 100%; min-width: 0; }
+  #changelist #toolbar #searchbar { width: 0; min-width: 80px; flex: 1 1 120px; margin: 0; }
+  #changelist #toolbar label { margin: 0; }
+  #changelist #toolbar input[type="submit"] { flex: 0 0 auto; margin: 0; }
+  #toolbar input[type="submit"] { min-height: 44px; }
+  #result_list .field-name { min-width: 160px; }
+  .aligned .form-row>div, .aligned .flex-container { min-width: 0; }
+  .aligned input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), .aligned textarea, .aligned select { max-width: 100%; box-sizing: border-box; }
+  .related-widget-wrapper { max-width: 100%; }
+  .related-widget-wrapper select { max-width: calc(100vw - 130px); }
+  .selector { width: 100%; }
+  .selector-available, .selector-chosen { width: 100%; box-sizing: border-box; }
+  .selector select { width: 100%; }
+  .inline-group .tabular .wrapper { overflow: visible; }
+  .inline-group .tabular table, .inline-group .tabular tbody { display: block; width: 100%; }
+  .inline-group .tabular thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .inline-group .tabular tr.form-row:not(.empty-form) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; padding: 1rem; margin: .75rem; border: 1px solid var(--hairline-color); border-radius: 12px; background: var(--body-bg); }
+  .inline-group .tabular tr.form-row>td { display: block; width: auto; min-width: 0; padding: 0; border: 0; white-space: normal; }
+  .inline-group .tabular tr.form-row>td[hidden] { display: none; }
+  .inline-group .tabular tr.form-row>td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; font-weight: 600; color: var(--body-quiet-color); margin-bottom: .4rem; }
+  .inline-group .tabular tr.form-row>td.original { grid-column: 1 / -1; padding-bottom: .6rem; border-bottom: 1px solid var(--hairline-color); }
+  .inline-group .tabular td.original p { position: static; height: auto; margin: 0; padding: 0; font-size: .875rem; overflow-wrap: anywhere; }
+  .inline-group .tabular td.original .inlinechangelink, .inline-group .tabular td.original .inlineviewlink { display: inline-flex; align-items: center; min-height: 36px; margin-left: .5rem; }
+  .inline-group .tabular td.field-package_selection, .inline-group .tabular td.field-reference_photo, .inline-group .tabular td:has(textarea), .inline-group .tabular td:has(.related-widget-wrapper) { grid-column: 1 / -1; }
+  .inline-group .tabular td input[type="text"], .inline-group .tabular td input[type="number"], .inline-group .tabular td textarea, .inline-group .tabular td select { width: 100%; max-width: 100%; min-width: 0; font-size: 16px; }
+  .inline-group .tabular td.delete label, .inline-group .tabular td.delete a { display: inline-flex; align-items: center; min-height: 44px; }
+  .package-quantities { grid-template-columns: 1fr; min-width: 0; max-width: none; width: 100%; }
+  .package-quantities .package-quantity-option { grid-template-columns: minmax(0, 1fr) 48px; padding: .5rem; }
+  .inline-group .tabular td .package-quantity-option input { width: 48px; }
+  .inline-group .tabular tr.add-row, .inline-group .tabular tr.add-row td { display: block; }
+  .inline-group .tabular tr.add-row a { display: inline-flex; align-items: center; min-height: 44px; }
+  .inline-group .tabular .row-form-errors { display: block; }
+  #content .submit-row { display: grid; grid-template-columns: 1fr; padding: .8rem; gap: .5rem; }
+  #content .submit-row input, #content .submit-row a { box-sizing: border-box; height: 44px; min-height: 44px; width: 100%; font-size: 14px; }
+  .ave-actions, .ave-section-head, .ave-job-head { flex-wrap: wrap; }
+  .ave-dropzone { padding: 24px 14px; }
+  .ave-review-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+}
+@media (max-width: 380px) {
+  .package-quantities { grid-template-columns: 1fr; }
+  .object-tools { grid-template-columns: 1fr; }
+}
+
+/* Existing orders stay in a compact summary until someone edits them. */
+.ave-class-tools { margin-bottom: .75rem; border: 1px solid var(--hairline-color); border-radius: 8px; padding: .5rem .75rem; }
+.ave-class-tools>summary { cursor: pointer; font-size: .8125rem; font-weight: 600; }
+.ave-class-tools>summary span { color: var(--body-quiet-color); font-weight: 400; font-size: .75rem; margin-left: .5rem; }
+#content .ave-class-tools .object-tools { float: none; margin: .6rem 0 0; padding: 0; }
+#schoolclass_form fieldset.collapse { margin-bottom: .6rem; }
+#schoolclass_form fieldset.collapse:not(:has(details[open])) { padding-bottom: 0; }
+.package-disclosure { max-width: 600px; min-width: 0; }
+.package-disclosure>summary { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; padding: .5rem 0; cursor: pointer; font-size: .8125rem; line-height: 1.5; }
+.package-selection-total { white-space: nowrap; }
+.package-edit-label { color: var(--link-fg); text-decoration: underline; font-size: .75rem; }
+.package-disclosure[open]>.package-quantities { margin-top: .5rem; }
+.package-quantity-option.is-selected { border-color: var(--ave-gold); background: var(--ave-gold-wash); }
+.ave-roster-toolbar { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .65rem; font-size: .75rem; color: var(--body-quiet-color); }
+.ave-roster-toolbar label { display: flex; align-items: center; gap: .5rem; }
+.ave-roster-toolbar select { min-height: 36px; max-width: 190px; padding: .3rem .5rem; font-size: .8125rem; }
+.ave-child-roster.ave-roster-enhanced .inline-group .tabular .wrapper { overflow: visible; }
+.ave-child-roster.ave-roster-enhanced .tabular table, .ave-child-roster.ave-roster-enhanced .tabular tbody { display: block; width: 100%; }
+.ave-child-roster.ave-roster-enhanced .tabular thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ave-child-roster.ave-roster-enhanced .inline-group .tabular tr.form-row:not(.empty-form) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; margin: .4rem; padding: .6rem .75rem; border: 1px solid var(--hairline-color); border-radius: 9px; background: var(--body-bg); }
+.ave-child-roster.ave-roster-enhanced .inline-group .tabular tr.form-row>td { display: block; width: auto; min-width: 0; padding: 0; border: 0; white-space: normal; }
+.ave-child-roster.ave-roster-enhanced .inline-group .tabular tr.is-collapsed>td:not(.original) { display: none; }
+.ave-child-roster.ave-roster-enhanced .inline-group .tabular tr.form-row>td.original { display: flex; align-items: center; gap: .75rem; grid-column: 1 / -1; }
+.ave-child-roster.ave-roster-enhanced .tabular td.original>p { display: none; }
+.ave-child-toggle { display: flex; align-items: center; gap: .65rem; min-width: 0; flex: 1; background: transparent; color: var(--body-fg); border: 0; border-radius: 4px; padding: 0; margin: 0; text-align: left; font: inherit; letter-spacing: 0; text-transform: none; cursor: pointer; min-height: 52px; }
+.ave-child-toggle:focus-visible { outline: 2px solid var(--link-fg); outline-offset: 3px; }
+.ave-child-avatar { width: 34px; height: 40px; min-width: 34px; object-fit: cover; border-radius: 5px; background: var(--darkened-bg); display: inline-flex; align-items: center; justify-content: center; font-size: .6875rem; }
+.ave-child-description { min-width: 0; }
+.ave-child-title, .ave-child-order, .ave-child-meta { display: block; line-height: 1.45; }
+.ave-child-title { font-size: .875rem; font-weight: 600; overflow-wrap: anywhere; }
+.ave-child-order { font-size: .75rem; }
+.ave-child-meta { color: var(--body-quiet-color); font-size: .6875rem; }
+.ave-child-arrow { font-size: 1.2rem; margin-left: auto; flex-shrink: 0; }
+.ave-child-toggle[aria-expanded="true"] .ave-child-arrow { transform: rotate(180deg); }
+.ave-child-row-actions { display: flex; gap: .3rem; flex-shrink: 0; }
+.ave-child-row-actions a, .ave-child-roster.ave-roster-enhanced .tabular td.original .ave-child-row-actions a { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 34px; margin: 0; padding: .25rem .4rem; background: none; border: 1px solid var(--hairline-color); border-radius: 6px; font-size: .75rem; }
+.ave-child-roster.ave-roster-enhanced .tabular tr.form-row>td[data-label]::before { content: attr(data-label); display: block; font-size: .6875rem; font-weight: 600; color: var(--body-quiet-color); margin-bottom: .25rem; }
+.ave-child-roster.ave-roster-enhanced .tabular td.field-last_name, .ave-child-roster.ave-roster-enhanced .tabular td.field-first_name { grid-column: span 2; }
+.ave-child-roster.ave-roster-enhanced .tabular td.field-package_selection { grid-column: 1 / -1; }
+.ave-child-roster.ave-roster-enhanced .tabular td.field-reference_photo { grid-column: span 2; }
+.ave-child-roster.ave-roster-enhanced .tabular td input[type="text"] { width: 100%; max-width: none; min-width: 0; }
+.ave-child-roster.ave-roster-enhanced .package-disclosure { max-width: none; }
+.ave-child-roster.ave-roster-enhanced .package-quantities { min-width: 0; width: 100%; max-width: none; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ave-child-roster.ave-roster-enhanced tr:has(.errorlist) { border-color: var(--error-fg) !important; }
+@media (max-width: 767px) {
+  .ave-roster-toolbar>span { display: none; }
+  .ave-roster-toolbar { justify-content: flex-end; }
+  .ave-child-roster.ave-roster-enhanced .inline-group .tabular tr.form-row:not(.empty-form) { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .6rem; margin: .35rem; }
+  .ave-child-roster.ave-roster-enhanced .inline-group .tabular tr.form-row>td.original { flex-wrap: wrap; gap: .3rem; }
+  .ave-child-row-actions { margin-left: auto; }
+  .ave-child-roster.ave-roster-enhanced .tabular td.field-last_name, .ave-child-roster.ave-roster-enhanced .tabular td.field-first_name { grid-column: span 1; }
+  .ave-child-roster.ave-roster-enhanced .tabular td.field-reference_photo { grid-column: 1 / -1; }
+  .ave-child-roster.ave-roster-enhanced .package-quantities { grid-template-columns: 1fr; }
+  .ave-child-toggle { gap: .45rem; }
+  .ave-child-description { flex: 1; }
+  .ave-child-row-actions a { font-size: .6875rem; }
+  #content .ave-roster-row.is-collapsed .ave-child-row-actions .inlinechangelink, #content .ave-roster-row.is-collapsed .ave-child-row-actions .inlineviewlink { display: none; }
+  .ave-child-order { overflow-wrap: anywhere; }
+}

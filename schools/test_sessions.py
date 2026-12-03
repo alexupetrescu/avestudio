@@ -116,12 +116,15 @@ class SessionAlbumTests(TestCase):
 
     @patch('schools.face_tasks.face_engine.available', return_value=True)
     def test_matching_reuses_references_only_for_children_in_current_roster(self, available):
-        FaceReference.objects.create(child=self.child, image=photo_file(), embedding=[0.1, 0.2])
-        FaceReference.objects.create(child=self.other, image=photo_file(), embedding=[0.3, 0.4])
+        vector = [1.0] + [0.0] * 127
+        other_vector = [0.0, 1.0] + [0.0] * 126
+        tag = face_tasks.face_engine.FACE_CACHE_TAG + ':single'
+        FaceReference.objects.create(child=self.child, image=photo_file(), embedding=vector, embedding_model=tag)
+        FaceReference.objects.create(child=self.other, image=photo_file(), embedding=other_vector, embedding_model=tag)
         self.current.children.get(profile=self.other.profile).delete()
         references = face_tasks.embed_references(self.current)
         self.assertEqual(set(references), {self.current_child.pk})
-        self.assertEqual(references[self.current_child.pk][0].tolist(), [float(face_tasks.np.float32(0.1)), float(face_tasks.np.float32(0.2))])
+        self.assertEqual(references[self.current_child.pk][0].tolist(), vector)
 
     def test_admin_can_copy_roster_and_sees_class_year_and_session_filters(self):
         self.client.force_login(self.admin)

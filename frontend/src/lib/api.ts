@@ -141,6 +141,7 @@ export interface ChildOrder {
     id: string;
     first_name: string;
     last_name: string;
+    with_sibling?: boolean;
     package_ids: string[];
     package_quantities: Record<string, number>;
     package_a: boolean;

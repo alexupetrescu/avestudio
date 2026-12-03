@@ -54,6 +54,7 @@ def build_export(classes):
                     document['children'].append({
                         'id': str(child.pk), 'profile_id': str(child.profile_id) if child.profile_id else None,
                         'class_id': str(school_class.pk), 'name': child.full_name,
+                        'with_sibling': child.with_sibling, 'merged_child_ids': child.merged_child_ids,
                         'orders': [
                             {'offer_id': key, 'code': by_offer[key]['code'], 'quantity': quantity}
                             for key, quantity in quantities.items() if key in by_offer
@@ -64,7 +65,8 @@ def build_export(classes):
                         if reference.child_id != child.pk and not (child.profile_id and reference.child.profile_id == child.profile_id):
                             continue
                         record = {'id': f'{child.pk}-{reference.pk}', 'child_id': str(child.pk),
-                                  'embedding': reference.embedding if valid_vector(reference.embedding) else None,
+                                  'person_key': reference.person_key,
+                                  'embedding': reference.embedding if reference.embedding_model.startswith(MODEL + ':') and valid_vector(reference.embedding) else None,
                                   'image': None, 'sha256': None}
                         if reference.image:
                             try:

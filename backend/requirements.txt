@@ -10,8 +10,7 @@ google-auth-httplib2>=0.1.1
 Pillow>=10.0.0
 boto3>=1.44.9,<1.45
 
-numpy
-# Face recognition (schools app), optional: without it the app still works (filename matching only).
-# Install the CPU-only torch build FIRST and pinned, otherwise facenet-pytorch pulls the 3 GB CUDA build:
-#   pip install torch==2.2.2 torchvision==0.17.2 --index-url https://download.pytorch.org/whl/cpu
-#   pip install facenet-pytorch
+numpy==2.2.6
+opencv-python-headless==4.13.0.92
+# The same offline YuNet + SFace engine as Photo Desk. Provision pinned models:
+# python -m photo_workflow.model_files photo_workflow/.models

@@ -1,0 +1,19 @@
+.classroom-library .heading { align-items: flex-start; }
+.library-filters { display: grid; grid-template-columns: minmax(240px, 2fr) repeat(3, minmax(130px, 1fr)); gap: 1rem; padding: 1.25rem; border: 1px solid var(--line); background: white; border-radius: 9px; margin-bottom: 1rem; }
+.library-filters label { margin: 0; }
+.library-filters input, .library-filters select { display: block; width: 100%; margin-top: .5rem; min-height: 44px; }
+.library-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.library-card { display: flex; flex-direction: column; min-width: 0; padding: 1.5rem; background: white; border: 1px solid var(--line); border-radius: 9px; }
+.library-card h2 { font-size: 1.25rem; line-height: 1.4; margin: .8rem 0 .4rem; overflow-wrap: anywhere; }
+.library-session { align-self: flex-start; padding: .3rem .6rem; color: var(--green); background: #eaf3ef; border-radius: 5px; font-size: .8rem; }
+.library-school { font-size: .875rem; line-height: 1.5; margin-bottom: .75rem; overflow-wrap: anywhere; }
+.library-card-meta, .library-card-detail { font-size: .8rem; line-height: 1.7; }
+.library-version-label { margin-bottom: 1.2rem; }
+.library-version-label select { display: block; width: 100%; margin-top: .45rem; min-height: 44px; }
+.library-card .full { margin-top: auto; }
+.sidebar .current-work-label { margin-top: 2rem; }
+.sidebar .job-button small { overflow-wrap: anywhere; }
+@media (min-width: 1800px) { .library-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 1250px) { .library-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .library-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 800px) { .sidebar nav { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } .sidebar .job-button { min-width: 0; margin: 0; } .sidebar .current-work-label { display: none; } .classroom-library .heading { flex-wrap: wrap; gap: .75rem; } .library-card { padding: 1.2rem; } }
+@media (max-width: 550px) { .library-grid, .library-filters { grid-template-columns: 1fr; } .library-filters { padding: 1rem; gap: .75rem; } .classroom-library .heading>.primary { width: 100%; } .sidebar nav { grid-template-columns: 1fr; } }

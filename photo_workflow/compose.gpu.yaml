@@ -1,12 +1,5 @@
+# Compatibility with older launch commands. YuNet + SFace runs on the CPU.
 services:
   photo-desk:
-    build:
-      args:
-        TORCH_FLAVOR: cu130
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
+    environment:
+      WORKFLOW_ENGINE: opencv-sface

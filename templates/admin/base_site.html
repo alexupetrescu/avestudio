@@ -25,3 +25,8 @@
 {% if can_use_crm %}<a href="/crm/">CRM</a> / {% endif %}
 {{ block.super }}
 {% endblock %}
+
+{% block responsive %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'admin/css/responsive_admin.css' %}?v=20261201-compact">
+{% endblock %}
