@@ -1,14 +1,12 @@
 **
 !photo_workflow/
 !photo_workflow/**
-!ops/
-!ops/vendor/
-!ops/vendor/facenet_pytorch-2.6.0+avestudio1-py3-none-any.whl
 photo_workflow/data/
 photo_workflow/input/
 photo_workflow/output/
 photo_workflow/.models/
 photo_workflow/.preview/
 photo_workflow/.env
+photo_workflow/.host/
 photo_workflow/__pycache__/
 photo_workflow/**/__pycache__/

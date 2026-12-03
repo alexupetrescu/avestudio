@@ -41,28 +41,36 @@ def embed_references(school_class: SchoolClass, log=None) -> dict:
     references: dict = {}
     if not face_engine.available():
         return references
-    roster = list(school_class.children.only('id', 'profile_id'))
+    roster = list(school_class.children.only('id', 'profile_id', 'with_sibling'))
+    by_id = {child.id: child for child in roster}
     by_profile = {child.profile_id: child.id for child in roster if child.profile_id}
     refs = FaceReference.objects.filter(
         Q(child__school_class=school_class) | Q(child__profile_id__in=by_profile),
     ).select_related('child')
     for ref in refs:
-        if ref.embedding is None:
+        target_id = by_profile.get(ref.child.profile_id, ref.child_id)
+        child = by_id.get(target_id)
+        if child is None:
+            continue
+        tag = face_engine.FACE_CACHE_TAG + (':siblings' if child.with_sibling else ':single')
+        vectors = [ref.embedding, *ref.additional_embeddings]
+        if ref.embedding_model != tag or not all(face_engine.valid_embedding(vector) for vector in vectors):
             try:
-                emb = face_engine.embed_reference(_open_image(ref.image))
+                vectors = face_engine.reference_embeddings(_open_image(ref.image), allow_group=child.with_sibling)
             except Exception as exc:
                 logger.exception("Reference %s failed", ref.pk)
                 if log:
                     log(f"Reference for {ref.child}: error {exc}")
                 continue
-            if emb is None:
+            if not vectors:
                 if log:
-                    log(f"Reference for {ref.child}: no face found in {ref.image.name.split('/')[-1]}")
+                    log(f"Reference for {ref.child}: no usable portrait; check face size, detail and sibling setting.")
                 continue
-            ref.embedding = [float(v) for v in emb]
-            ref.save(update_fields=['embedding'])
-        target_id = by_profile.get(ref.child.profile_id, ref.child_id)
-        references.setdefault(target_id, []).append(np.asarray(ref.embedding, dtype=np.float32))
+            vectors = [np.asarray(vector).tolist() for vector in vectors]
+            ref.embedding, ref.additional_embeddings = vectors[0], vectors[1:]
+            ref.embedding_model = tag
+            ref.save(update_fields=['embedding', 'additional_embeddings', 'embedding_model'])
+        references.setdefault(target_id, []).extend(np.asarray(vector, dtype=np.float32) for vector in vectors)
     return references
 
 
@@ -73,7 +81,7 @@ def add_match(photo: ClassPhoto, child_id, source: str, confidence: float = 1.0)
             photo=photo, child_id=child_id,
             defaults={'source': source, 'confidence': confidence},
         )
-        if not created and confidence > match.confidence:
+        if not created and match.source != PhotoMatch.SOURCE_MANUAL and confidence > match.confidence:
             match.confidence = confidence
             match.source = source
             match.save(update_fields=['confidence', 'source'])
@@ -89,9 +97,11 @@ def process_photo(photo: ClassPhoto, references: dict, children_by_key: dict, lo
 
     # 2) faces
     if references and face_engine.available():
-        source_field = photo.web or photo.image
+        source_field = photo.image
         faces = face_engine.embed_faces(_open_image(source_field))
         for face in faces:
+            if not getattr(face, 'usable', True):
+                continue
             result = face_engine.match(face.embedding, references)
             if result is None:
                 continue

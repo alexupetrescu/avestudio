@@ -118,9 +118,9 @@ class ChildInline(admin.TabularInline):
     template = 'admin/schools/child/inline.html'
 
     class Media:
-        js = ('admin/js/child_sort.js',)
+        js = ('admin/js/child_roster.js',)
         css = {'all': ('admin/css/child_sort.css',)}
-    fields = ('last_name', 'first_name', 'package_a', 'package_b', 'package_c', 'package_d', 'package_e',
+    fields = ('last_name', 'first_name', 'with_sibling', 'package_a', 'package_b', 'package_c', 'package_d', 'package_e',
               'entry_index', 'added_at', 'pin', 'reference_photo', 'photo_count', 'album_link')
     readonly_fields = ('entry_index', 'added_at', 'pin', 'reference_photo', 'photo_count', 'album_link')
     show_change_link = True
@@ -184,7 +184,8 @@ class FaceReferenceInline(admin.TabularInline):
         return '-'
 
     def has_embedding(self, obj):
-        return bool(obj.embedding)
+        from photo_workflow.opencv_engine import MODEL
+        return bool(obj.embedding and obj.embedding_model.startswith(MODEL + ':'))
     has_embedding.boolean = True
     has_embedding.short_description = 'Embedded'
 
@@ -266,6 +267,13 @@ class SchoolClassAdmin(ClassUploadAdminMixin, admin.ModelAdmin):
     )
     change_form_template = 'admin/schools/schoolclass/change_form.html'
     change_list_template = 'admin/schools/schoolclass/change_list.html'
+
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = super().get_fieldsets(request, obj)
+        if obj is None:
+            return fieldsets
+        return [(title, {**options, 'classes': (*options.get('classes', ()), 'collapse')})
+                for title, options in fieldsets]
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related('school', 'session').prefetch_related('session__package_offers__package__items', 'children__childpackagechoice_set').annotate(
@@ -686,7 +694,7 @@ class ChildAdmin(admin.ModelAdmin):
     actions = ['print_cards']
     change_form_template = 'admin/schools/child/change_form.html'
     fieldsets = (
-        ('Child', {'fields': ('school_class', 'last_name', 'first_name', 'notes', 'profile')}),
+        ('Child', {'fields': ('school_class', 'last_name', 'first_name', 'with_sibling', 'notes', 'profile')}),
         ('Order', {'fields': ('package_selection',),
                    'description': 'Enter the number of copies of each package. A and B are alternative base packages.'}),
         ('Album access', {'fields': ('album_panel', 'pin', 'qr_code', 'match_key')}),

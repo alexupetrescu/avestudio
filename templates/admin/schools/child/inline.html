@@ -1,13 +1,12 @@
 <div class="ave-child-roster">
-  <fieldset class="ave-roster-sorting">
-    <legend>Sortează copiii</legend>
-    <div class="ave-roster-sort-buttons">
-      <button type="button" data-roster-sort="oldest" aria-pressed="true">Ordinea adăugării</button>
-      <button type="button" data-roster-sort="newest" aria-pressed="false">Ultimii adăugați</button>
-      <button type="button" data-roster-sort="name-asc" aria-pressed="false">Nume A–Z</button>
-      <button type="button" data-roster-sort="name-desc" aria-pressed="false">Nume Z–A</button>
-    </div>
-    <p>Indexul de adăugare rămâne același la editare. Sortarea păstrează modificările nesalvate.</p>
-  </fieldset>
+  <div class="ave-roster-toolbar">
+    <span>Deschide un copil doar pentru modificări.</span>
+    <label>Sortează copiii <select data-roster-sort-select>
+      <option value="oldest" data-roster-sort="oldest">Ordinea adăugării</option>
+      <option value="newest" data-roster-sort="newest">Ultimii adăugați</option>
+      <option value="name-asc" data-roster-sort="name-asc">Nume A–Z</option>
+      <option value="name-desc" data-roster-sort="name-desc">Nume Z–A</option>
+    </select></label>
+  </div>
   {% include "admin/edit_inline/tabular.html" %}
 </div>

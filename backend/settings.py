@@ -186,11 +186,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 IMAGE_WEB_MAX = int(os.getenv('IMAGE_WEB_MAX', '1600'))
 IMAGE_THUMB_MAX = int(os.getenv('IMAGE_THUMB_MAX', '400'))
 
-# Face matching (schools app). L2 distance between facenet embeddings:
+# Face matching (schools app). L2 distance between normalised SFace embeddings:
 # lower = stricter. A photo face is assigned to a child only when the best
 # distance is under the threshold AND beats the runner-up by the margin.
-FACE_MATCH_THRESHOLD = float(os.getenv('FACE_MATCH_THRESHOLD', '0.9'))
-FACE_MATCH_MARGIN = float(os.getenv('FACE_MATCH_MARGIN', '0.15'))
+FACE_MATCH_THRESHOLD = float(os.getenv('SFACE_MATCH_THRESHOLD', '0.85'))
+FACE_MATCH_MARGIN = float(os.getenv('SFACE_MATCH_MARGIN', '0.12'))
 
 # Opt-in storage for new school originals, variants and face references only.
 # Keep default media storage local for Client albums, portfolio and QR codes.

@@ -22,16 +22,15 @@ django.setup()
 from django.core.management import call_command
 call_command("check")
 call_command("makemigrations", check=True, dry_run=True, verbosity=1)
-labels = ["portfolio", "clients", "schools", "photo_workflow.tests", "ops.tests.test_private_delivery", "ops.tests.test_r2_setup"] if cfg["project"] == "avestudio" else []
+labels = ["portfolio", "clients", "schools", "photo_workflow.tests", "photo_workflow.test_schools", "photo_workflow.test_website", "photo_workflow.test_layout_matching", "photo_workflow.test_delivery", "photo_workflow.test_print_choices", "photo_workflow.test_siblings", "ops.tests.test_private_delivery", "ops.tests.test_r2_setup"] if cfg["project"] == "avestudio" else []
 call_command("test", *labels, interactive=False, verbosity=1)
 if cfg["project"] == "avestudio":
-    import torch
-    from facenet_pytorch import InceptionResnetV1
-    assert torch.version.cuda is None
-    torch.set_num_threads(2)
-    model = InceptionResnetV1(pretrained=None).eval()
-    with torch.no_grad():
-        result = model(torch.zeros((1, 3, 160, 160)))
-    assert result.shape == (1, 512) and torch.isfinite(result).all()
-    print("CPU photo-library smoke passed with random weights; no photos or model downloads")
+    import numpy as np
+    from PIL import Image
+    from photo_workflow.opencv_engine import FaceEngine
+    engine = FaceEngine('cpu')
+    assert engine.faces(Image.new('RGB', (160, 160), 'white')) == []
+    result = engine.embedder.feature(np.zeros((112, 112, 3), dtype=np.uint8))
+    assert result.shape == (1, 128) and np.isfinite(result).all()
+    print("Pinned offline YuNet + SFace CPU smoke passed; no real photos or runtime downloads")
 print("Synthetic backend application tests passed")

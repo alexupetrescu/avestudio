@@ -235,3 +235,135 @@
 .crm-sort-buttons button:hover:not([aria-pressed="true"]) { border-color: var(--ave-gold); background: var(--ave-gold-wash); }
 .crm-sort-buttons button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--ave-gold); }
 .crm .crm-primary:hover:not(:disabled) { border-color: var(--ave-gold); }
+
+/* Compact, touch-friendly order cards on phones and tablets. */
+.crm-package-control { display: flex; flex-direction: column; align-items: center; gap: .35rem; }
+.crm-package-options .package-choice { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-width: 0; border: 1px solid var(--crm-line); border-radius: 12px; padding: .65rem .8rem; background: #fff; }
+.crm-package-options .package-choice.is-selected { border-color: var(--ave-gold); background: var(--ave-gold-wash); }
+.crm-package-options .package-choice label { flex: 1; min-width: 0; margin: 0; line-height: 1.4; }
+.crm-package-options .package-choice span { overflow-wrap: anywhere; }
+.crm-package-options .package-quantity { display: inline-flex; align-items: center; gap: .35rem; flex-shrink: 0; }
+.crm .crm-form .crm-package-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.crm .crm-form .crm-package-options .crm-help { grid-column: 1 / -1; }
+@media (max-width: 1000px) {
+  .crm .crm-order-table, .crm .crm-order-table tbody, .crm .crm-order-table tfoot { display: block; }
+  .crm-order-table thead { display: table-header-group; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .crm .crm-roster { background: transparent; border: 0; border-radius: 0; overflow: visible; }
+  .crm .crm-order-table tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; align-items: start; }
+  .crm .crm-order-table .crm-order-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .6rem; padding: 1rem; border: 1px solid var(--crm-line); border-radius: 14px; background: #fff; }
+  .crm .crm-order-table .crm-order-row:hover { background: #fff; }
+  .crm .crm-order-table .crm-order-row>td { min-width: 0; width: auto; padding: 0; }
+  .crm .crm-order-table .crm-row-number { display: none; }
+  .crm .crm-order-table .crm-order-child { grid-column: 1 / -1; min-width: 0; max-width: none; padding-bottom: .35rem; }
+  .crm .crm-child-link { gap: .65rem; align-items: flex-start; }
+  .crm .crm-order-child .crm-child-name { flex-basis: auto; }
+  .crm .crm-order-child .crm-child-name h3 { font-size: 1rem; }
+  .crm .crm-child-name .crm-entry-meta { font-size: .75rem; margin-top: .2rem; }
+  .crm .crm-order-table td.crm-package-cell { padding: .55rem .6rem; border: 1px solid var(--crm-line); border-radius: 10px; align-self: stretch; }
+  .crm .crm-order-table td.crm-package-base { grid-column: span 6; }
+  .crm .crm-order-table td.crm-package-extra { grid-column: span 4; }
+  .crm .crm-order-table td.crm-package-cell.is-selected { border-color: var(--ave-gold); background: var(--ave-gold-wash); }
+  .crm .crm-package-control { height: 100%; gap: .35rem; }
+  .crm .crm-package-toggle { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 0; display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between; gap: .35rem; text-align: left; }
+  .crm .crm-mobile-label { display: block; font-size: .875rem; line-height: 1.25; }
+  .crm .crm-package-toggle .crm-mobile-label { font-weight: 600; }
+  .crm .crm-package-toggle small { display: block; color: var(--crm-muted); font-weight: 400; font-size: .75rem; margin-top: .15rem; overflow-wrap: anywhere; }
+  .crm .crm-package-toggle input { width: 20px; height: 20px; min-height: 20px; margin-top: 2px; }
+  .crm .crm-package-cell .package-quantity { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; margin-top: auto; }
+  .crm .crm-package-cell .package-quantity input { width: 3.25rem; min-height: 40px; padding: .25rem; text-align: center; }
+  .crm .crm-order-table td.crm-child-total { grid-column: span 5; align-self: center; border-top: 1px solid var(--crm-line); padding-top: .7rem; text-align: left; }
+  .crm .crm-child-total>.crm-mobile-label { display: none; }
+  .crm .crm-child-total strong { font-size: 1rem; }
+  .crm .crm-child-total .crm-saving { min-height: 0; font-size: .75rem; }
+  .crm .crm-order-table td.crm-photo-action { grid-column: span 7; border-top: 1px solid var(--crm-line); padding-top: .7rem; align-self: stretch; display: flex; justify-content: flex-end; align-items: center; }
+  .crm .crm-photo-buttons { flex-wrap: nowrap; gap: .4rem; }
+  .crm .crm-photo-action .crm-button { padding: .55rem .7rem; }
+  .crm .crm-quick-photo-row { display: block; grid-column: 1 / -1; }
+  .crm .crm-quick-photo-row>td { display: block; padding: 0; }
+  .crm .crm-quick-photo { border: 1px solid var(--crm-line); border-radius: 14px; padding: 1rem; }
+  .crm .crm-order-table tfoot tr { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8rem; padding: 1rem; margin-top: 1rem; border-radius: 14px; }
+  .crm .crm-order-table tfoot th, .crm .crm-order-table tfoot .crm-class-total { grid-column: 1 / -1; padding: 0; }
+  .crm .crm-order-table tfoot .crm-mobile-label { display: block; margin-bottom: .3rem; }
+  .crm .crm-summary-spacer { display: none; }
+}
+@media (max-width: 620px) {
+  .crm-header { padding: .8rem 1rem; min-height: 68px; }
+  .crm-content { padding: 1.5rem .85rem 2.5rem; }
+  .crm h1 { font-size: 1.9rem; }
+  .crm-page-heading { margin-bottom: 1.5rem; }
+  .crm-page-heading>.crm-button { width: 100%; }
+  .crm .crm-order-table tbody { grid-template-columns: 1fr; gap: .85rem; }
+  .crm .crm-order-table .crm-order-row { padding: .85rem; }
+  .crm-toolbar { gap: .8rem; }
+  .crm-list-controls { width: 100%; }
+  .crm .crm-form .crm-package-options { grid-template-columns: 1fr; }
+  .crm .crm-quick-heading { align-items: flex-start; gap: .6rem; }
+  .crm .crm-quick-heading h3 { overflow-wrap: anywhere; }
+  .crm .crm-form .crm-actions>.crm-button { flex: 1 1 140px; }
+}
+
+/* The roster is for checking children and photos; order editing is secondary. */
+.crm-compact-roster { display: grid; gap: .45rem; }
+.crm-roster-item { padding: .65rem .8rem; border: 1px solid var(--crm-line); border-radius: 10px; background: #fff; }
+.crm-roster-heading { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.crm-roster-heading .crm-child-link { display: flex; align-items: center; gap: .6rem; flex: 1; min-width: 0; }
+.crm-roster-heading .crm-avatar { width: 36px; height: 40px; min-width: 36px; border-radius: 6px; font-size: .75rem; }
+.crm-roster-heading .crm-child-name { min-width: 0; }
+.crm-roster-heading .crm-child-name h3 { font-size: .875rem; line-height: 1.3; overflow-wrap: anywhere; }
+.crm-roster-heading .crm-child-name p { font-size: .6875rem; line-height: 1.4; margin-top: .15rem; }
+.crm-roster-actions { display: flex; gap: .2rem; flex-shrink: 0; }
+.crm .crm-roster-icon { width: 36px; min-height: 36px; padding: 0; border-radius: 7px; }
+.crm-roster-expand { border-color: transparent; }
+.crm-roster-expand svg { transition: transform .15s; }
+.crm-roster-expand[aria-expanded="true"] svg { transform: rotate(180deg); }
+.crm-roster-order { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .65rem; margin-top: .35rem; font-size: .75rem; line-height: 1.5; color: var(--crm-muted); }
+.crm-roster-order strong { margin-left: auto; font-size: .8125rem; white-space: nowrap; color: var(--crm-ink); }
+.crm-roster-save:empty { display: none; }
+.crm-roster-save { color: var(--crm-muted); font-size: .6875rem; }
+.crm-roster-editor { margin-top: .65rem; padding-top: .65rem; border-top: 1px solid var(--crm-line); }
+.crm-roster-editor[hidden] { display: none !important; }
+.crm-roster-editor-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.crm-roster-editor-heading h3 { font-size: .875rem; }
+.crm-roster-editor .crm-text-button { background: none; border: 0; padding: .35rem; text-decoration: underline; font-size: .75rem; }
+.crm-roster-editor .crm-help, .crm-roster-editor .crm-entry-meta { font-size: .6875rem; margin: .3rem 0 .6rem; }
+.crm-roster-package-list { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; min-width: 0; }
+.crm-roster-package { display: flex; align-items: center; gap: .6rem; border: 1px solid var(--crm-line); border-radius: 7px; padding: .4rem .6rem; min-width: 0; }
+.crm-roster-package.is-selected { border-color: var(--ave-gold); background: var(--ave-gold-wash); }
+.crm-roster-package label { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: .5rem; min-width: 0; font-size: .8125rem; line-height: 1.35; }
+.crm-roster-package label span { min-width: 0; overflow-wrap: anywhere; }
+.crm-roster-package small { display: block; font-size: .6875rem; color: var(--crm-muted); }
+.crm .crm-roster-package input[type="radio"], .crm .crm-roster-package input[type="checkbox"] { width: 18px; height: 18px; min-height: 18px; padding: 0; margin: 0; flex-shrink: 0; }
+.crm-roster-package .package-quantity { display: inline-flex; gap: .25rem; align-items: center; flex-shrink: 0; font-size: .75rem; }
+.crm .crm-roster-package .package-quantity input { width: 3.2rem; min-height: 36px; padding: .2rem; text-align: center; }
+.crm-roster-totals { border-top: 1px solid var(--crm-line); padding: .65rem .8rem; margin-top: .35rem; font-size: .8125rem; }
+.crm-roster-totals summary { display: flex; justify-content: space-between; gap: .5rem; cursor: pointer; }
+.crm-roster-totals summary::after { content: '+'; }
+.crm-roster-totals[open] summary::after { content: '−'; }
+.crm-roster-totals summary strong { margin-left: auto; }
+.crm-roster-totals>div { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .6rem; color: var(--crm-muted); }
+.crm-sort-compact select { width: 100%; min-height: 40px; padding: .4rem .6rem; border: 1px solid var(--crm-line); border-radius: 7px; background: white; font: inherit; font-size: .8125rem; color: inherit; }
+.crm-toolbar:has(.crm-sort-compact) .crm-list-controls { flex-wrap: nowrap; gap: .5rem; }
+.crm-toolbar:has(.crm-sort-compact) .crm-search input { min-height: 40px; padding: .4rem .65rem; font-size: .875rem; }
+.crm-roster-item>.crm-quick-photo { margin-top: .65rem; padding: .75rem; border: 1px solid var(--crm-line); border-radius: 8px; }
+@media (min-width: 800px) {
+  .crm-roster-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1.2rem; align-items: center; }
+  .crm-roster-order { margin: 0; min-width: 200px; }
+  .crm-roster-editor, .crm-roster-item>.crm-quick-photo, .crm-roster-item>.crm-order-error { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .crm-content:has(.crm-compact-roster) { padding-top: 1rem; }
+  .crm-content:has(.crm-compact-roster) .crm-page-heading { flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+  .crm-content:has(.crm-compact-roster) .crm-page-heading>.crm-button { width: auto; min-height: 36px; padding: .4rem .7rem; font-size: .75rem; }
+  .crm-content:has(.crm-compact-roster) .crm-pricing-disclosure { margin-bottom: 1rem; padding: .6rem .8rem; }
+  .crm-toolbar:has(.crm-sort-compact) { display: block; }
+  .crm-toolbar:has(.crm-sort-compact) h2 { font-size: 1rem; margin-bottom: .6rem; }
+  .crm-toolbar:has(.crm-sort-compact) .crm-list-controls { display: grid; grid-template-columns: minmax(0, 1fr) 145px; }
+  .crm-toolbar:has(.crm-sort-compact) .crm-search { min-width: 0; }
+  .crm-roster-package-list { grid-template-columns: 1fr; }
+  .crm-toolbar:has(.crm-sort-compact) input, .crm-sort-compact select { font-size: 16px; }
+  .crm-roster-order { padding-left: 46px; }
+}
+.crm-sibling-choice { display:flex; flex-direction:column; gap:.3rem; }
+.crm-sibling-choice>span { display:flex; align-items:center; gap:.5rem; }
+.crm-sibling-choice input { width:auto; }
+.crm-sibling-choice small { color:var(--crm-muted,#68746f); font-weight:400; }

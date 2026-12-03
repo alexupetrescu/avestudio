@@ -74,7 +74,7 @@ class ChildEntryOrderTests(TestCase):
         self.assertContains(response, 'data-roster-sort="name-asc"')
         self.assertContains(response, 'column-entry_index')
         self.assertContains(response, 'column-added_at')
-        self.assertContains(response, 'admin/js/child_sort.js')
+        self.assertContains(response, 'admin/js/child_roster.js')
         rows = response.context['inline_admin_formsets'][0].formset.get_queryset()
         self.assertEqual(list(rows.values_list('last_name', flat=True)), ['Zulu', 'Alpha'])
 

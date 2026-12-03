@@ -1,108 +1,74 @@
-"""
-Face detection + embedding, wrapped so the rest of the app never imports torch
-directly. Uses facenet-pytorch (MTCNN detector + InceptionResnetV1 trained on
-VGGFace2, 512-d L2-normalised embeddings) on CPU.
-
-If torch / facenet-pytorch are not installed, `available()` is False and the
-caller falls back to filename matching only.
-"""
-
+"""Website adapter for the same pinned YuNet + SFace engine used by Photo Desk."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 import logging
 import threading
-from dataclasses import dataclass
-from typing import Optional
-
 import numpy as np
 from django.conf import settings
-from PIL import Image
+from photo_workflow.opencv_engine import (
+    MODEL, FACE_CACHE_TAG, DEFAULT_THRESHOLD, DEFAULT_MARGIN, FaceEngine, suggestions, valid_embedding,
+)
 
 logger = logging.getLogger(__name__)
+_lock = threading.RLock()
+_engine = None
+_error = ''
 
-_lock = threading.Lock()
-_models = None
-_import_error: Optional[str] = None
+
+def _load():
+    global _engine
+    with _lock:
+        if _engine is None:
+            _engine = FaceEngine('cpu')
+        return _engine
+
+
+def available():
+    global _error
+    try:
+        _load()
+        _error = ''
+        return True
+    except (ImportError, OSError, ValueError, RuntimeError) as exc:
+        _error = str(exc)
+        logger.warning('YuNet + SFace unavailable: %s', exc)
+        return False
+
+
+def unavailable_reason():
+    return _error
 
 
 @dataclass
 class DetectedFace:
-    box: tuple[float, float, float, float]   # x1, y1, x2, y2 in source pixels
+    box: tuple[float, float, float, float]
     prob: float
     embedding: np.ndarray
-
-    @property
-    def area(self) -> float:
-        x1, y1, x2, y2 = self.box
-        return max(0.0, x2 - x1) * max(0.0, y2 - y1)
+    usable: bool = True
 
 
-def available() -> bool:
-    global _import_error
-    if _import_error is not None:
-        return False
-    try:
-        import torch  # noqa: F401
-        import facenet_pytorch  # noqa: F401
-        return True
-    except Exception as exc:  # ImportError, DLL errors on Windows, ...
-        _import_error = str(exc)
-        logger.warning("Face recognition unavailable: %s", exc)
-        return False
+def embed_faces(image):
+    # OpenCV detector input size is mutable; serialize access to its singleton.
+    with _lock:
+        records = _load().faces(image)
+    width, height = image.size
+    return [DetectedFace(tuple(value * (width if index % 2 == 0 else height)
+                               for index, value in enumerate(row['box'])),
+                         row.get('quality', {}).get('detection_score', 0),
+                         np.asarray(row['embedding'], dtype=np.float32), row.get('usable', True)) for row in records]
 
 
-def unavailable_reason() -> str:
-    available()
-    return _import_error or ''
-
-
-def _load():
-    """Lazy, thread-safe singleton for the detector + embedder."""
-    global _models
-    if _models is None:
-        with _lock:
-            if _models is None:
-                import torch
-                from facenet_pytorch import MTCNN, InceptionResnetV1
-
-                torch.set_num_threads(max(1, (torch.get_num_threads() or 4)))
-                device = torch.device('cpu')
-                mtcnn = MTCNN(keep_all=True, min_face_size=40, thresholds=[0.6, 0.7, 0.8],
-                              post_process=True, device=device)
-                resnet = InceptionResnetV1(pretrained='vggface2').eval().to(device)
-                _models = (mtcnn, resnet, torch)
-                logger.info("Face models loaded (CPU)")
-    return _models
-
-
-def embed_faces(image: Image.Image) -> list[DetectedFace]:
-    """Detect every face in the image and return its embedding."""
-    mtcnn, resnet, torch = _load()
-    img = image.convert('RGB')
-    boxes, probs = mtcnn.detect(img)
-    if boxes is None or len(boxes) == 0:
-        return []
-    faces = mtcnn.extract(img, boxes, None)   # (N, 3, 160, 160), already normalised
-    if faces is None:
-        return []
-    if faces.dim() == 3:
-        faces = faces.unsqueeze(0)
-    with torch.no_grad():
-        embeddings = resnet(faces).cpu().numpy()
-    result = []
-    for box, prob, emb in zip(boxes, probs, embeddings):
-        if prob is None:
-            continue
-        result.append(DetectedFace(box=tuple(float(v) for v in box), prob=float(prob), embedding=emb))
-    return result
-
-
-def embed_reference(image: Image.Image) -> Optional[np.ndarray]:
-    """Embedding of the largest face in a reference portrait, or None."""
+def reference_embeddings(image, allow_group=False):
     faces = embed_faces(image)
-    if not faces:
-        return None
-    return max(faces, key=lambda f: f.area).embedding
+    if not allow_group and len(faces) != 1:
+        return []
+    return [face.embedding for face in faces if face.usable and valid_embedding(face.embedding.tolist())]
+
+
+def embed_reference(image):
+    vectors = reference_embeddings(image)
+    return vectors[0] if vectors else None
 
 
 @dataclass
@@ -112,33 +78,22 @@ class MatchResult:
     runner_up: float
 
 
-def match(embedding: np.ndarray, references: dict) -> Optional[MatchResult]:
-    """
-    `references` maps child_id -> list[np.ndarray]. Returns the best child when
-    its distance is under FACE_MATCH_THRESHOLD and beats the runner-up by
-    FACE_MATCH_MARGIN; otherwise None.
-    """
-    threshold = float(getattr(settings, 'FACE_MATCH_THRESHOLD', 0.9))
-    margin = float(getattr(settings, 'FACE_MATCH_MARGIN', 0.15))
-
-    scored = []
-    for child_id, embs in references.items():
-        if not embs:
-            continue
-        dist = min(float(np.linalg.norm(embedding - e)) for e in embs)
-        scored.append((dist, child_id))
-    if not scored:
+def match(embedding, references):
+    # Never compare legacy 512-dimensional FaceNet vectors to SFace.
+    vector = np.asarray(embedding).tolist()
+    if not valid_embedding(vector):
         return None
-    scored.sort()
-    best_dist, best_id = scored[0]
-    runner_up = scored[1][0] if len(scored) > 1 else float('inf')
-    if best_dist > threshold:
+    keys = {str(key): key for key in references}
+    prepared = {str(key): [np.asarray(value).tolist() for value in values] for key, values in references.items()}
+    accepted, details = suggestions([{'embedding': vector, 'box': [0, 0, 1, 1], 'usable': True}], prepared,
+        threshold=float(getattr(settings, 'FACE_MATCH_THRESHOLD', DEFAULT_THRESHOLD)),
+        margin=float(getattr(settings, 'FACE_MATCH_MARGIN', DEFAULT_MARGIN)))
+    if not accepted:
         return None
-    if runner_up - best_dist < margin:
-        return None
-    return MatchResult(child_id=best_id, distance=best_dist, runner_up=runner_up)
+    row = details[0]
+    return MatchResult(keys[accepted[0]], row['distance'], row['distance'] + row['gap'] if row['gap'] is not None else float('inf'))
 
 
-def confidence_from_distance(distance: float) -> float:
-    threshold = float(getattr(settings, 'FACE_MATCH_THRESHOLD', 0.9))
+def confidence_from_distance(distance):
+    threshold = float(getattr(settings, 'FACE_MATCH_THRESHOLD', DEFAULT_THRESHOLD))
     return round(max(0.0, min(1.0, 1.0 - distance / threshold)), 3)

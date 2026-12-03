@@ -15,7 +15,10 @@ export function useCrmSort(storageKey: string, initialSort: CrmSort = 'name-asc'
   return [sort, changeSort] as const;
 }
 
-export default function CrmSortSelect({ sort, onChange, label }: { sort: CrmSort; onChange: (sort: CrmSort) => void; label: string }) {
+export default function CrmSortSelect({ sort, onChange, label, compact = false }: { sort: CrmSort; onChange: (sort: CrmSort) => void; label: string; compact?: boolean }) {
+  if (compact) return <label className="crm-sort-compact"><span className="crm-sr-only">{label}</span><select value={sort} onChange={event => { if (isCrmSort(event.target.value)) onChange(event.target.value); }}>
+    {Object.entries(CRM_SORTS).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+  </select></label>;
   return <fieldset className="crm-sort"><legend>{label}</legend><div className="crm-sort-buttons">
     {Object.entries(CRM_SORTS).map(([value, name]) => <button type="button" key={value} aria-pressed={sort === value} onClick={() => { if (isCrmSort(value)) onChange(value); }}>{name}</button>)}
   </div></fieldset>;

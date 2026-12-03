@@ -60,6 +60,9 @@ class QueuedPhotoForm(forms.Form):
 class PackageQuantityWidget(forms.Widget):
     template_name = 'schools/widgets/package_quantities.html'
 
+    class Media:
+        js = ('admin/js/package_quantities.js',)
+
     def __init__(self, offers=(), attrs=None):
         super().__init__(attrs)
         self.offers = offers
@@ -74,6 +77,18 @@ class PackageQuantityWidget(forms.Widget):
             'input_id': f"{context['widget']['attrs'].get('id', name)}_{index}",
             'quantity': quantities.get(offer['id'], 0),
         } for index, offer in enumerate(self.offers)]
+        selected = []
+        total = 0
+        for offer in context['widget']['offers']:
+            try:
+                quantity = int(offer['quantity'])
+            except (TypeError, ValueError):
+                quantity = 0
+            if quantity > 0:
+                selected.append(f"{offer['code']} ×{quantity}")
+                total += offer['price'] * quantity
+        context['widget']['selection_summary'] = ' · '.join(selected) or 'Niciun pachet selectat'
+        context['widget']['selection_total'] = total
         return context
 
     def value_from_datadict(self, data, files, name):

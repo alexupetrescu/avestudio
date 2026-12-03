@@ -18,6 +18,7 @@ def copy_roster(source, *, name, session, shoot_date=None, shoot_time=None):
         Child.objects.create(
             school_class=target, profile=old.profile,
             first_name=old.first_name, last_name=old.last_name,
+            with_sibling=old.with_sibling,
         )
     return target
 
