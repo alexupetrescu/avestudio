@@ -85,6 +85,7 @@ def prepare(job, assets, incoming):
             rows.append({'id': identifier, 'name': child['name'], 'class_id': child['class_id'], 'changes': fields})
     replacements = job['config'].get('reference_replacements', {})
     effective_reference_changes = reference_changes - set(replacements)
+    sibling_evidence_changed = sibling_changes | {child for child in reference_changes if refreshed_children[child].get('with_sibling')}
     changed = bool(rows or metadata_changes)
     sources = job['config'].get('sources', [{'revision': old['revision'], 'exported_at': old['exported_at'],
                                            'class_ids': list(classes)}])
@@ -94,6 +95,8 @@ def prepare(job, assets, incoming):
                if set(source['class_ids']) & set(included)):
             raise ValueError('This ZIP is older than the saved data for these classrooms. Download a fresh export from admin.')
     document = deepcopy(old)
+    if set(included) == set(classes):
+        document['model'] = incoming['model']
     document['classes'] = [deepcopy(included.get(c['id'], c)) for c in old['classes']]
     document['children'] = [deepcopy(c) for c in old['children'] if c['class_id'] not in included] + list(deepcopy(refreshed_children).values())
     retained_refs = [deepcopy(r) for r in old['references'] if r['child_id'] not in previous_scope]
@@ -134,7 +137,7 @@ def prepare(job, assets, incoming):
     config['matching_stale'] = bool(config.get('matching_stale') or (assets and recognition_changed))
     updated_assets = []
     for asset in assets:
-        if not (set(asset['assigned']) | set(asset.get('suggested', []))) & (invalidated | set(aliases)):
+        if not (set(asset['assigned']) | set(asset.get('suggested', []))) & (invalidated | set(aliases) | sibling_evidence_changed):
             continue
         updated = deepcopy(asset)
         approved = {aliases.get(child, child) for child in confirmed(asset) - invalidated}
@@ -143,6 +146,10 @@ def prepare(job, assets, incoming):
         for face in updated.get('faces', []):
             if face.get('child_id') in aliases:
                 face['child_id'] = aliases[face['child_id']]
+            if face.get('child_id') in sibling_evidence_changed:
+                face.pop('person_id', None)
+        if sibling_evidence_changed & set(updated['assigned']):
+            updated.pop('sibling_expected', None)
         updated['approved_child_ids'] = sorted(approved)
         if updated['review'] != 'rejected':
             updated['review'] = 'approved' if updated['assigned'] and set(updated['assigned']) == approved else 'pending'

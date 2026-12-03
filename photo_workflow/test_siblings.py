@@ -7,7 +7,7 @@ import unittest
 from PIL import Image
 
 from .tests import snapshot, bundle, portrait, jpeg, CHILD, OTHER
-from .bundles import canonical, sha256
+from .bundles import canonical, sha256, MODEL, LEGACY_MODEL
 from .service import Workflow
 from .print_choices import choices, apply_choices
 from .resync import resync_bundle
@@ -109,6 +109,10 @@ class SiblingTests(unittest.TestCase):
 
     def test_family_merge_preserves_both_children_approved_photos(self):
         document = snapshot()
+        document['model'] = LEGACY_MODEL
+        for reference in document['references']:
+            reference['embedding'] += [0.] * 384
+        document['revision'] = sha256(canonical({key: value for key, value in document.items() if key != 'revision'}))
         job = self.workflow.import_bundle(bundle(document))
         for index, child in enumerate((CHILD, OTHER)):
             jpeg(self.source / 'Photos' / f'DSC0000{index}.jpg')
@@ -116,16 +120,19 @@ class SiblingTests(unittest.TestCase):
         for asset, child in zip(self.workflow.store.assets(job), (CHILD, OTHER)):
             self.workflow.review(job, asset['id'], {'child_ids': [child], 'decision': 'approved'})
         incoming = deepcopy(document)
+        incoming['model'] = MODEL
         incoming['exported_at'] = '2026-12-03T13:00:00Z'
         incoming['children'] = [{**incoming['children'][0], 'name': 'Both siblings', 'with_sibling': True,
                                  'merged_child_ids': [OTHER], 'orders': [{'code': 'A', 'quantity': 1}]}]
         for ref, person in zip(incoming['references'], (CHILD, OTHER)):
             ref.update(child_id=CHILD, person_key=person)
+            ref['embedding'] = ref['embedding'][:128]
         incoming['revision'] = sha256(canonical({key: value for key, value in incoming.items() if key != 'revision'}))
         preview = resync_bundle(self.workflow, job, bundle(incoming))
         self.assertEqual(preview['children_merged'], 1)
         resync_bundle(self.workflow, job, bundle(incoming), apply=True, expected=preview['preview_revision'])
         self.assertEqual(len(self.workflow.store.get(job)['document']['children']), 1)
+        self.assertEqual(self.workflow.store.get(job)['document']['model'], MODEL)
         for asset in self.workflow.store.assets(job):
             self.assertEqual(asset['assigned'], [CHILD])
             self.assertEqual(asset['approved_child_ids'], [CHILD])
